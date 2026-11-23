@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Cadastro · Do Bico{% endblock %}
+{% block content %}
+<div class="mt-4">
+  <h1 class="text-2xl font-bold mb-1">Criar conta</h1>
+  <p class="text-gray-500 text-sm mb-6">Escolha como você quer usar o Do Bico.</p>
+
+  <form method="post" enctype="multipart/form-data" class="space-y-4" id="form-registro">
+    <div>
+      <label class="block text-sm font-medium mb-1">Nome</label>
+      <input type="text" name="name" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Email</label>
+      <input type="email" name="email" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Senha</label>
+      <input type="password" name="password" required minlength="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium mb-2">Eu quero...</label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="border rounded-lg p-3 cursor-pointer flex flex-col items-center text-center has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+          <input type="radio" name="role" value="contratante" required class="mb-1" onchange="togglePrestadorFields()" />
+          <span class="text-2xl">🧑‍💼</span>
+          <span class="text-sm font-medium">Contratar bicos</span>
+        </label>
+        <label class="border rounded-lg p-3 cursor-pointer flex flex-col items-center text-center has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+          <input type="radio" name="role" value="prestador" required class="mb-1" onchange="togglePrestadorFields()" />
+          <span class="text-2xl">🛠️</span>
+          <span class="text-sm font-medium">Fazer bicos</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="prestador-fields" class="hidden border-t pt-4 space-y-3">
+      <label class="flex items-center gap-2">
+        <input type="checkbox" name="is_professional" id="is_professional" onchange="toggleProofFields()" />
+        <span class="text-sm">Sou profissional qualificado em alguma área (eletricista, encanador, etc.)</span>
+      </label>
+
+      <div id="proof-fields" class="hidden space-y-3 bg-gray-50 border border-gray-200 rounded-lg p-3">
+        <div>
+          <label class="block text-sm font-medium mb-1">Categoria profissional</label>
+          <select name="proof_category" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+            {% for cat in categorias['profissional'] %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Recomendações / experiência</label>
+          <textarea name="proof_description" rows="3" placeholder="Ex: 5 anos de experiência, atendi tal cliente, etc."
+            class="w-full border border-gray-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Foto de um trabalho anterior (opcional)</label>
+          <input type="file" name="proof_photo" accept="image/*" class="w-full text-sm" />
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="w-full bg-brand-600 text-white font-semibold rounded-lg py-2.5 hover:bg-brand-700 transition">
+      Criar conta
+    </button>
+  </form>
+
+  <p class="text-sm text-gray-500 mt-4 text-center">
+    Já tem conta? <a href="{{ url_for('login') }}" class="text-brand-600 font-medium">Entrar</a>
+  </p>
+</div>
+
+<script>
+  function togglePrestadorFields() {
+    const role = document.querySelector('input[name="role"]:checked')?.value;
+    document.getElementById('prestador-fields').classList.toggle('hidden', role !== 'prestador');
+  }
+  function toggleProofFields() {
+    const checked = document.getElementById('is_professional').checked;
+    document.getElementById('proof-fields').classList.toggle('hidden', !checked);
+  }
+</script>
+{% endblock %}

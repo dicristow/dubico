@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Buscar bicos{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-3">Bicos disponíveis</h1>
+
+<div class="flex gap-2 mb-4">
+  <a href="{{ url_for('feed') }}" class="px-3 py-1.5 rounded-full text-sm {{ 'bg-brand-600 text-white' if not tier else 'bg-white border border-gray-300' }}">Todos</a>
+  <a href="{{ url_for('feed', tier='informal') }}" class="px-3 py-1.5 rounded-full text-sm {{ 'bg-brand-600 text-white' if tier == 'informal' else 'bg-white border border-gray-300' }}">Informal</a>
+  <a href="{{ url_for('feed', tier='profissional') }}" class="px-3 py-1.5 rounded-full text-sm {{ 'bg-brand-600 text-white' if tier == 'profissional' else 'bg-white border border-gray-300' }}">Profissional</a>
+</div>
+
+{% if not bicos %}
+  <p class="text-gray-500 text-sm">Nenhum bico disponível por aqui ainda.</p>
+{% endif %}
+
+<div class="space-y-3">
+  {% for bico in bicos %}
+    <div class="bg-white rounded-xl shadow p-4">
+      <div class="flex justify-between items-start">
+        <h2 class="font-semibold">{{ bico['title'] }}</h2>
+        <span class="text-xs px-2 py-0.5 rounded-full {{ 'bg-amber-100 text-amber-800' if bico['tier'] == 'profissional' else 'bg-blue-100 text-blue-800' }}">
+          {{ bico['category'] }}
+        </span>
+      </div>
+      <p class="text-sm text-gray-600 mt-1">{{ bico['description'] }}</p>
+      <p class="text-sm text-gray-500 mt-2">📍 {{ bico['location'] }} · 👤 {{ bico['contratante_nome'] }}</p>
+      {% if bico['needs_materials'] %}
+        <p class="text-xs text-red-600 mt-1">⚠️ Leve seu próprio material: {{ bico['materials_note'] }}</p>
+      {% endif %}
+      <div class="flex justify-between items-center mt-3">
+        <span class="font-bold text-brand-700">R$ {{ '%.2f' | format(bico['price']) }}</span>
+        {% set status = candidatadas.get(bico['id']) %}
+        {% if status %}
+          <span class="text-sm text-gray-500">
+            {{ 'Candidatura enviada' if status == 'pendente' else status }}
+          </span>
+        {% else %}
+          <form method="post" action="{{ url_for('candidatar', bico_id=bico['id']) }}">
+            <button type="submit" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-4 py-1.5 hover:bg-brand-700">
+              Candidatar
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

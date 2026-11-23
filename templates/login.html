@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Entrar · Do Bico{% endblock %}
+{% block content %}
+<div class="mt-8">
+  <h1 class="text-2xl font-bold mb-1">Bem-vindo de volta</h1>
+  <p class="text-gray-500 text-sm mb-6">Entre para achar ou publicar um bico.</p>
+
+  <form method="post" class="space-y-4">
+    <div>
+      <label class="block text-sm font-medium mb-1">Email</label>
+      <input type="email" name="email" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Senha</label>
+      <input type="password" name="password" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+    </div>
+    <button type="submit" class="w-full bg-brand-600 text-white font-semibold rounded-lg py-2.5 hover:bg-brand-700 transition">
+      Entrar
+    </button>
+  </form>
+
+  <p class="text-sm text-gray-500 mt-4 text-center">
+    Não tem conta? <a href="{{ url_for('registrar') }}" class="text-brand-600 font-medium">Cadastre-se</a>
+  </p>
+</div>
+{% endblock %}

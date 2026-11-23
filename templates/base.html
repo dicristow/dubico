@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Do Bico{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74',
+              400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c',
+              900: '#7c2d12'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-100 text-gray-900 min-h-screen flex flex-col">
+
+  <header class="bg-brand-600 text-white px-4 py-3 flex items-center justify-between shadow">
+    <a href="{{ url_for('index') }}" class="text-xl font-bold tracking-tight">🔨 Do Bico</a>
+    {% if current_user %}
+      <span class="text-sm bg-brand-700 px-2 py-1 rounded-full">
+        {{ current_user['name'] }} · {{ 'Prestador' if current_user['role'] == 'prestador' else 'Contratante' }}
+      </span>
+    {% endif %}
+  </header>
+
+  <main class="flex-1 max-w-md w-full mx-auto px-4 py-4 pb-24">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="bg-brand-100 border border-brand-300 text-brand-900 text-sm rounded-lg px-3 py-2 mb-3">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if current_user %}
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 max-w-md mx-auto w-full flex justify-around py-2 shadow-lg">
+    {% if current_user['role'] == 'prestador' %}
+      <a href="{{ url_for('feed') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
+        <span class="text-xl">🔎</span>Buscar bicos
+      </a>
+    {% else %}
+      <a href="{{ url_for('meus_bicos') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
+        <span class="text-xl">📋</span>Meus bicos
+      </a>
+      <a href="{{ url_for('novo_bico') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
+        <span class="text-xl">➕</span>Publicar
+      </a>
+    {% endif %}
+    <a href="{{ url_for('perfil') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
+      <span class="text-xl">👤</span>Perfil
+    </a>
+    <a href="{{ url_for('logout') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
+      <span class="text-xl">🚪</span>Saída
+    </a>
+  </nav>
+  {% endif %}
+
+</body>
+</html>

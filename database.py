@@ -1,0 +1,68 @@
+import sqlite3
+from pathlib import Path
+
+DB_PATH = Path(__file__).parent / "dobico.db"
+
+CATEGORIAS = {
+    "informal": ["Limpeza", "Jardinagem", "Pintura", "Mudança", "Montagem de móveis", "Cuidar de pet", "Outros"],
+    "profissional": ["Eletricista", "Encanador", "Marceneiro", "Pedreiro", "Técnico em informática", "Outro profissional"],
+}
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    conn = get_db()
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('prestador', 'contratante')),
+            is_professional INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS professional_proofs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            category TEXT NOT NULL,
+            description TEXT,
+            photo_path TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS bicos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            contratante_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL,
+            tier TEXT NOT NULL CHECK (tier IN ('informal', 'profissional')),
+            category TEXT NOT NULL,
+            location TEXT NOT NULL,
+            price REAL NOT NULL,
+            needs_materials INTEGER NOT NULL DEFAULT 0,
+            materials_note TEXT,
+            status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'em_andamento', 'concluido', 'pago')),
+            prestador_id INTEGER REFERENCES users(id),
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS candidaturas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bico_id INTEGER NOT NULL REFERENCES bicos(id) ON DELETE CASCADE,
+            prestador_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aceito', 'rejeitado')),
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE (bico_id, prestador_id)
+        );
+        """
+    )
+    conn.commit()
+    conn.close()

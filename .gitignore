@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+dobico.db
+static/uploads/*
+!static/uploads/.gitkeep
+server.log

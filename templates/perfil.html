@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Perfil{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Meu perfil</h1>
+
+<div class="bg-white rounded-xl shadow p-4 space-y-1">
+  <p><span class="font-medium">Nome:</span> {{ user['name'] }}</p>
+  <p><span class="font-medium">Email:</span> {{ user['email'] }}</p>
+  <p><span class="font-medium">Tipo de conta:</span> {{ 'Prestador' if user['role'] == 'prestador' else 'Contratante' }}</p>
+  {% if user['role'] == 'prestador' %}
+    <p><span class="font-medium">Profissional qualificado:</span> {{ 'Sim' if user['is_professional'] else 'Não' }}</p>
+  {% endif %}
+</div>
+
+{% if proof %}
+  <div class="bg-white rounded-xl shadow p-4 mt-4">
+    <h2 class="font-semibold mb-2">Comprovação profissional</h2>
+    <p class="text-sm"><span class="font-medium">Categoria:</span> {{ proof['category'] }}</p>
+    <p class="text-sm mt-1">{{ proof['description'] }}</p>
+    {% if proof['photo_path'] %}
+      <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if user['role'] == 'prestador' %}
+  <div class="mt-4">
+    <h2 class="font-semibold mb-2">Bicos que já fiz</h2>
+    {% if not bicos_feitos %}
+      <p class="text-sm text-gray-500">Nenhum bico ainda.</p>
+    {% endif %}
+    <div class="space-y-2">
+      {% for bico in bicos_feitos %}
+        <div class="bg-white rounded-xl shadow p-3 flex justify-between items-center">
+          <span class="text-sm">{{ bico['title'] }}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ bico['status'] }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
