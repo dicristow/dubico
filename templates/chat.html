@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Chat · {{ bico['title'] }}{% endblock %}
+{% block content %}
+<h1 class="text-xl font-bold mb-1">{{ bico['title'] }}</h1>
+<p class="text-sm text-gray-500 mb-4">Combine os detalhes do bico por aqui.</p>
+
+<div class="space-y-2 mb-4">
+  {% if not mensagens %}
+    <p class="text-sm text-gray-400">Nenhuma mensagem ainda. Diga olá!</p>
+  {% endif %}
+  {% for m in mensagens %}
+    <div class="flex {{ 'justify-end' if m['sender_id'] == user_id else 'justify-start' }}">
+      <div class="max-w-[80%] rounded-xl px-3 py-2 text-sm {{ 'bg-brand-600 text-white' if m['sender_id'] == user_id else 'bg-white shadow' }}">
+        <p class="text-xs opacity-70 mb-0.5">{{ m['sender_name'] }}</p>
+        {{ m['text'] }}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<form method="post" class="flex gap-2 sticky bottom-20">
+  <input type="text" name="text" required placeholder="Escreva uma mensagem..."
+    class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+  <button type="submit" class="bg-brand-600 text-white rounded-lg px-4 text-sm font-medium">Enviar</button>
+</form>
+<p class="text-xs text-gray-400 mt-2 text-center">Recarregue a página para ver novas mensagens.</p>
+{% endblock %}

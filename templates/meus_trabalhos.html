@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Meus trabalhos{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-3">Meus trabalhos</h1>
+
+{% if not bicos %}
+  <p class="text-gray-500 text-sm">Você ainda não foi aceito em nenhum bico.</p>
+{% endif %}
+
+<div class="space-y-3">
+  {% for bico in bicos %}
+    <div class="bg-white rounded-xl shadow p-4">
+      <div class="flex justify-between items-start">
+        <h2 class="font-semibold">{{ bico['title'] }}</h2>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ bico['status'] }}</span>
+      </div>
+      <p class="text-sm text-gray-600 mt-1">{{ bico['description'] }}</p>
+      <p class="text-sm text-gray-500 mt-2">
+        📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
+        · 👤 {{ bico['contratante_nome'] }}
+      </p>
+      <p class="font-bold text-brand-700 mt-2">R$ {{ '%.2f' | format(bico['price']) }}</p>
+      <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-brand-600 text-white text-sm font-medium rounded-lg py-2">
+        💬 Conversar
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

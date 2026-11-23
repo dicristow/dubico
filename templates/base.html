@@ -26,9 +26,17 @@
   <header class="bg-brand-600 text-white px-4 py-3 flex items-center justify-between shadow">
     <a href="{{ url_for('index') }}" class="text-xl font-bold tracking-tight">🔨 Do Bico</a>
     {% if current_user %}
-      <span class="text-sm bg-brand-700 px-2 py-1 rounded-full">
-        {{ current_user['name'] }} · {{ 'Prestador' if current_user['role'] == 'prestador' else 'Contratante' }}
-      </span>
+      <div class="flex items-center gap-2">
+        <a href="{{ url_for('notificacoes') }}" class="relative text-xl leading-none">
+          🔔
+          {% if unread_count %}
+            <span class="absolute -top-1.5 -right-2 bg-red-600 text-white text-[10px] rounded-full px-1.5">{{ unread_count }}</span>
+          {% endif %}
+        </a>
+        <span class="text-sm bg-brand-700 px-2 py-1 rounded-full">
+          {{ current_user['name'] }} · {{ 'Prestador' if current_user['role'] == 'prestador' else 'Contratante' }}
+        </span>
+      </div>
     {% endif %}
   </header>
 
@@ -51,6 +59,9 @@
     {% if current_user['role'] == 'prestador' %}
       <a href="{{ url_for('feed') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
         <span class="text-xl">🔎</span>Buscar bicos
+      </a>
+      <a href="{{ url_for('meus_trabalhos') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">
+        <span class="text-xl">🧰</span>Meus trabalhos
       </a>
     {% else %}
       <a href="{{ url_for('meus_bicos') }}" class="flex flex-col items-center text-xs text-gray-600 hover:text-brand-600 px-3 py-1">

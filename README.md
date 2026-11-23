@@ -35,18 +35,21 @@ pip install -r requirements.txt
 1. Cadastro como **prestador** ou **contratante**; prestador pode marcar que é profissional e anexar prova (categoria + descrição + foto)
 2. Contratante publica um bico: título, descrição, categoria (informal/profissional), local, preço, e se precisa que o prestador leve material próprio
 3. Prestador vê o feed de bicos abertos, filtra por tipo, e se candidata
-4. Contratante vê os candidatos de cada bico e aceita um
-5. Contratante marca o bico como concluído
-6. Contratante "paga" (pagamento simulado — sem gateway real)
-7. Perfil mostra dados do usuário, comprovação profissional (se houver) e histórico de bicos
+4. Contratante vê os candidatos de cada bico (com a nota média de cada um) e aceita um
+5. Contratante e prestador combinam os detalhes pelo **chat** do bico
+6. Contratante marca o bico como concluído
+7. Contratante "paga" (pagamento simulado — sem gateway real)
+8. Contratante avalia o prestador (1-5 estrelas + comentário)
+9. **Notificações** avisam cada usuário nos momentos-chave: nova candidatura, aceite/rejeição, nova mensagem, pagamento recebido, avaliação recebida
+10. Local de cada bico tem um link "ver no mapa" que abre o Google Maps com o endereço
+11. Perfil mostra dados do usuário, comprovação profissional, nota média e avaliações recebidas
 
-## Fora do escopo (próximos passos / ideias para a apresentação)
+## Fora do escopo (ideias para evoluir depois da entrega)
 
-- Chat entre prestador e contratante
-- Avaliações e notas depois do bico concluído
-- Geolocalização real (mapa) em vez de texto livre
-- Verificação de fato do certificado profissional
-- Notificações (ex: candidatura recebida)
+- Chat em tempo real (hoje é por reload de página, sem WebSocket)
+- Geolocalização real com coordenadas/mapa embutido (hoje é um link pro Google Maps)
+- Verificação de fato do certificado profissional (hoje é só upload de foto/texto, sem validação humana)
+- Notificações push de verdade (hoje é só dentro do app)
 
 ## Sugestão de divisão de tarefas no grupo
 

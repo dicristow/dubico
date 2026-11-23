@@ -9,6 +9,11 @@
   <p><span class="font-medium">Tipo de conta:</span> {{ 'Prestador' if user['role'] == 'prestador' else 'Contratante' }}</p>
   {% if user['role'] == 'prestador' %}
     <p><span class="font-medium">Profissional qualificado:</span> {{ 'Sim' if user['is_professional'] else 'Não' }}</p>
+    {% if rating_info and rating_info['total'] %}
+      <p><span class="font-medium">Avaliação:</span> <span class="text-amber-500">{{ rating_info['media'] }}★</span> ({{ rating_info['total'] }} avaliações)</p>
+    {% else %}
+      <p class="text-gray-400 text-sm">Ainda sem avaliações.</p>
+    {% endif %}
   {% endif %}
 </div>
 
@@ -38,5 +43,19 @@
       {% endfor %}
     </div>
   </div>
+
+  {% if avaliacoes %}
+    <div class="mt-4">
+      <h2 class="font-semibold mb-2">Avaliações recebidas</h2>
+      <div class="space-y-2">
+        {% for a in avaliacoes %}
+          <div class="bg-white rounded-xl shadow p-3">
+            <p class="text-sm font-medium text-amber-500">{{ a['rating'] }}★ <span class="text-gray-600">· {{ a['title'] }}</span></p>
+            {% if a['comment'] %}<p class="text-sm text-gray-600 mt-1">{{ a['comment'] }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
 {% endif %}
 {% endblock %}

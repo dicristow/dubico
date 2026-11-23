@@ -18,6 +18,9 @@
         <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ bico['status'] }}</span>
       </div>
       <p class="text-sm text-gray-600 mt-1">{{ bico['description'] }}</p>
+      <p class="text-sm text-gray-500 mt-1">
+        📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
+      </p>
       <p class="font-bold text-brand-700 mt-2">R$ {{ '%.2f' | format(bico['price']) }}</p>
 
       {% if bico['status'] == 'aberto' %}
@@ -29,7 +32,10 @@
           {% endif %}
           {% for cand in candidatos %}
             <div class="flex justify-between items-center text-sm py-1">
-              <span>{{ cand['name'] }} {{ '✅' if cand['is_professional'] else '' }}</span>
+              <span>
+                {{ cand['name'] }} {{ '✅' if cand['is_professional'] else '' }}
+                {% if cand['avg_rating'] %}<span class="text-amber-500">· {{ cand['avg_rating'] }}★</span>{% endif %}
+              </span>
               {% if cand['status'] == 'pendente' %}
                 <form method="post" action="{{ url_for('aceitar_candidato', bico_id=bico['id'], prestador_id=cand['prestador_id']) }}">
                   <button type="submit" class="text-xs bg-green-600 text-white rounded-lg px-3 py-1">Aceitar</button>
@@ -41,19 +47,41 @@
           {% endfor %}
         </div>
       {% elif bico['status'] == 'em_andamento' %}
-        <form method="post" action="{{ url_for('concluir_bico', bico_id=bico['id']) }}" class="mt-3">
+        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-white border border-brand-600 text-brand-700 text-sm font-medium rounded-lg py-2">
+          💬 Conversar
+        </a>
+        <form method="post" action="{{ url_for('concluir_bico', bico_id=bico['id']) }}" class="mt-2">
           <button type="submit" class="w-full bg-brand-600 text-white text-sm font-medium rounded-lg py-2">
             Marcar como concluído
           </button>
         </form>
       {% elif bico['status'] == 'concluido' %}
-        <form method="post" action="{{ url_for('pagar_bico', bico_id=bico['id']) }}" class="mt-3">
+        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-white border border-brand-600 text-brand-700 text-sm font-medium rounded-lg py-2">
+          💬 Conversar
+        </a>
+        <form method="post" action="{{ url_for('pagar_bico', bico_id=bico['id']) }}" class="mt-2">
           <button type="submit" class="w-full bg-green-600 text-white text-sm font-medium rounded-lg py-2">
             💳 Simular pagamento
           </button>
         </form>
       {% elif bico['status'] == 'pago' %}
         <p class="text-sm text-green-700 font-medium mt-3">✅ Pago</p>
+        {% if bico['id'] not in avaliadas %}
+          <form method="post" action="{{ url_for('avaliar_bico', bico_id=bico['id']) }}" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2">
+            <p class="text-sm font-medium">Avalie o prestador:</p>
+            <select name="rating" required class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm">
+              <option value="5">5★ - Excelente</option>
+              <option value="4">4★ - Muito bom</option>
+              <option value="3">3★ - Bom</option>
+              <option value="2">2★ - Regular</option>
+              <option value="1">1★ - Ruim</option>
+            </select>
+            <textarea name="comment" rows="2" placeholder="Comentário (opcional)" class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm"></textarea>
+            <button type="submit" class="w-full bg-brand-600 text-white text-sm font-medium rounded-lg py-1.5">Enviar avaliação</button>
+          </form>
+        {% else %}
+          <p class="text-xs text-gray-400 mt-1">Você já avaliou esse prestador.</p>
+        {% endif %}
       {% endif %}
     </div>
   {% endfor %}

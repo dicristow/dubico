@@ -23,7 +23,10 @@
         </span>
       </div>
       <p class="text-sm text-gray-600 mt-1">{{ bico['description'] }}</p>
-      <p class="text-sm text-gray-500 mt-2">📍 {{ bico['location'] }} · 👤 {{ bico['contratante_nome'] }}</p>
+      <p class="text-sm text-gray-500 mt-2">
+        📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
+        · 👤 {{ bico['contratante_nome'] }}
+      </p>
       {% if bico['needs_materials'] %}
         <p class="text-xs text-red-600 mt-1">⚠️ Leve seu próprio material: {{ bico['materials_note'] }}</p>
       {% endif %}
