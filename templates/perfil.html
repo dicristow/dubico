@@ -1,34 +1,74 @@
 {% extends "base.html" %}
 {% block title %}Perfil{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-4">Meu perfil</h1>
+<div class="flex justify-between items-center mb-4">
+  <h1 class="text-2xl font-bold">Meu perfil</h1>
+  <a href="{{ url_for('editar_perfil') }}" class="text-sm text-brand-500 font-medium">Editar</a>
+</div>
 
-<div class="bg-white rounded-xl shadow p-4 space-y-1">
+<div class="bg-surface-card rounded-xl p-4 space-y-1">
   <p><span class="font-medium">Nome:</span> {{ user['name'] }}</p>
   <p><span class="font-medium">Email:</span> {{ user['email'] }}</p>
-  <p><span class="font-medium">Tipo de conta:</span> {{ 'Prestador' if user['role'] == 'prestador' else 'Contratante' }}</p>
-  {% if user['role'] == 'prestador' %}
-    <p><span class="font-medium">Profissional qualificado:</span> {{ 'Sim' if user['is_professional'] else 'Não' }}</p>
-    {% if rating_info and rating_info['total'] %}
-      <p><span class="font-medium">Avaliação:</span> <span class="text-amber-500">{{ rating_info['media'] }}★</span> ({{ rating_info['total'] }} avaliações)</p>
-    {% else %}
-      <p class="text-gray-400 text-sm">Ainda sem avaliações.</p>
-    {% endif %}
+  {% if user['is_prestador'] and rating_info and rating_info['total'] %}
+    <p><span class="font-medium">Avaliação:</span> <span class="text-amber-500">{{ rating_info['media'] }}★</span> ({{ rating_info['total'] }} avaliações)</p>
   {% endif %}
 </div>
 
-{% if proof %}
-  <div class="bg-white rounded-xl shadow p-4 mt-4">
-    <h2 class="font-semibold mb-2">Comprovação profissional</h2>
-    <p class="text-sm"><span class="font-medium">Categoria:</span> {{ proof['category'] }}</p>
-    <p class="text-sm mt-1">{{ proof['description'] }}</p>
-    {% if proof['photo_path'] %}
-      <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
-    {% endif %}
+<div class="mt-4">
+  <p class="text-sm font-semibold text-gray-300 mb-2">Como você usa o DuBico</p>
+  <div class="grid grid-cols-2 gap-3">
+    <div class="bg-surface-card rounded-xl p-3 text-center">
+      <p class="text-sm font-medium mb-2">🧑‍💼 Contratante</p>
+      {% if user['is_contratante'] %}
+        <span class="text-xs text-green-500">Ativo ✅</span>
+      {% else %}
+        <form method="post" action="{{ url_for('ativar_papel') }}">
+          <input type="hidden" name="papel" value="contratante" />
+          <button type="submit" class="text-xs bg-brand-600 text-white rounded-lg px-3 py-1.5">Ativar</button>
+        </form>
+      {% endif %}
+    </div>
+    <div class="bg-surface-card rounded-xl p-3 text-center">
+      <p class="text-sm font-medium mb-2">🛠️ Prestador</p>
+      {% if user['is_prestador'] %}
+        <span class="text-xs text-green-500">Ativo ✅</span>
+      {% else %}
+        <form method="post" action="{{ url_for('ativar_papel') }}">
+          <input type="hidden" name="papel" value="prestador" />
+          <button type="submit" class="text-xs bg-brand-600 text-white rounded-lg px-3 py-1.5">Ativar</button>
+        </form>
+      {% endif %}
+    </div>
   </div>
-{% endif %}
+</div>
 
-{% if user['role'] == 'prestador' %}
+{% if user['is_prestador'] %}
+  {% if proof %}
+    <div class="bg-surface-card rounded-xl p-4 mt-4">
+      <h2 class="font-semibold mb-2">Comprovação profissional</h2>
+      <p class="text-sm"><span class="font-medium">Categoria:</span> {{ proof['category'] }}</p>
+      <p class="text-sm mt-1 text-gray-400">{{ proof['description'] }}</p>
+      {% if proof['photo_path'] %}
+        <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="bg-surface-card rounded-xl p-4 mt-4">
+      <h2 class="font-semibold mb-2">Virar profissional qualificado</h2>
+      <p class="text-xs text-gray-500 mb-3">Anexe uma prova (categoria, experiência e foto) pra aparecer como profissional nas categorias que exigem qualificação.</p>
+      <form method="post" action="{{ url_for('tornar_profissional') }}" enctype="multipart/form-data" class="space-y-2">
+        <select name="proof_category" class="w-full bg-black border border-surface-border rounded-lg px-3 py-2 text-sm">
+          {% for cat in categorias['profissional'] %}
+            <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <textarea name="proof_description" rows="2" placeholder="Experiência / recomendações" class="w-full bg-black border border-surface-border rounded-lg px-3 py-2 text-sm"></textarea>
+        <input type="file" name="proof_photo" accept="image/*" class="w-full text-sm" />
+        <button type="submit" class="w-full bg-brand-600 text-white text-sm font-medium rounded-lg py-2">Enviar comprovação</button>
+      </form>
+    </div>
+  {% endif %}
+
   <div class="mt-4">
     <h2 class="font-semibold mb-2">Bicos que já fiz</h2>
     {% if not bicos_feitos %}
@@ -36,9 +76,9 @@
     {% endif %}
     <div class="space-y-2">
       {% for bico in bicos_feitos %}
-        <div class="bg-white rounded-xl shadow p-3 flex justify-between items-center">
+        <div class="bg-surface-card rounded-xl p-3 flex justify-between items-center">
           <span class="text-sm">{{ bico['title'] }}</span>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ bico['status'] }}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-gray-300">{{ bico['status'] }}</span>
         </div>
       {% endfor %}
     </div>
@@ -49,13 +89,17 @@
       <h2 class="font-semibold mb-2">Avaliações recebidas</h2>
       <div class="space-y-2">
         {% for a in avaliacoes %}
-          <div class="bg-white rounded-xl shadow p-3">
-            <p class="text-sm font-medium text-amber-500">{{ a['rating'] }}★ <span class="text-gray-600">· {{ a['title'] }}</span></p>
-            {% if a['comment'] %}<p class="text-sm text-gray-600 mt-1">{{ a['comment'] }}</p>{% endif %}
+          <div class="bg-surface-card rounded-xl p-3">
+            <p class="text-sm font-medium text-amber-500">{{ a['rating'] }}★ <span class="text-gray-400">· {{ a['title'] }}</span></p>
+            {% if a['comment'] %}<p class="text-sm text-gray-400 mt-1">{{ a['comment'] }}</p>{% endif %}
           </div>
         {% endfor %}
       </div>
     </div>
   {% endif %}
 {% endif %}
+
+<a href="{{ url_for('logout') }}" class="block text-center mt-6 bg-surface-card text-red-400 text-sm font-medium rounded-lg py-2.5">
+  🚪 Sair da conta
+</a>
 {% endblock %}

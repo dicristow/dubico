@@ -27,17 +27,32 @@ def login_required(view):
     return wrapped
 
 
-def role_required(role):
-    def decorator(view):
-        @wraps(view)
-        def wrapped(*args, **kwargs):
-            if session.get("role") != role:
-                abort(403)
-            return view(*args, **kwargs)
+def prestador_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if user is None:
+            return redirect(url_for("login"))
+        if not user["is_prestador"]:
+            flash("Ative o papel de prestador no seu perfil para continuar.")
+            return redirect(url_for("perfil"))
+        return view(*args, **kwargs)
 
-        return wrapped
+    return wrapped
 
-    return decorator
+
+def contratante_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if user is None:
+            return redirect(url_for("login"))
+        if not user["is_contratante"]:
+            flash("Ative o papel de contratante no seu perfil para continuar.")
+            return redirect(url_for("perfil"))
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
 def current_user():
@@ -77,9 +92,7 @@ def not_found(e):
 def index():
     if "user_id" not in session:
         return redirect(url_for("login"))
-    if session.get("role") == "prestador":
-        return redirect(url_for("feed"))
-    return redirect(url_for("meus_bicos"))
+    return redirect(url_for("inicio"))
 
 
 @app.route("/registrar", methods=["GET", "POST"])
@@ -88,10 +101,11 @@ def registrar():
         name = request.form["name"].strip()
         email = request.form["email"].strip().lower()
         password = request.form["password"]
-        role = request.form["role"]
+        is_prestador = 1 if request.form.get("is_prestador") == "on" else 0
+        is_contratante = 1 if request.form.get("is_contratante") == "on" else 0
 
-        if role not in ("prestador", "contratante"):
-            flash("Escolha um tipo de conta válido.")
+        if not is_prestador and not is_contratante:
+            flash("Escolha pelo menos um jeito de usar o DuBico.")
             return redirect(url_for("registrar"))
 
         db = get_db()
@@ -101,11 +115,11 @@ def registrar():
             flash("Já existe uma conta com esse email.")
             return redirect(url_for("registrar"))
 
-        is_professional = 1 if (role == "prestador" and request.form.get("is_professional") == "on") else 0
+        is_professional = 1 if (is_prestador and request.form.get("is_professional") == "on") else 0
 
         cur = db.execute(
-            "INSERT INTO users (name, email, password_hash, role, is_professional) VALUES (?, ?, ?, ?, ?)",
-            (name, email, generate_password_hash(password), role, is_professional),
+            "INSERT INTO users (name, email, password_hash, is_prestador, is_contratante, is_professional) VALUES (?, ?, ?, ?, ?, ?)",
+            (name, email, generate_password_hash(password), is_prestador, is_contratante, is_professional),
         )
         user_id = cur.lastrowid
 
@@ -129,7 +143,6 @@ def registrar():
         db.close()
 
         session["user_id"] = user_id
-        session["role"] = role
         session["name"] = name
         flash("Conta criada com sucesso!")
         return redirect(url_for("index"))
@@ -152,7 +165,6 @@ def login():
             return redirect(url_for("login"))
 
         session["user_id"] = user["id"]
-        session["role"] = user["role"]
         session["name"] = user["name"]
         return redirect(url_for("index"))
 
@@ -165,32 +177,87 @@ def logout():
     return redirect(url_for("login"))
 
 
-@app.route("/feed")
+@app.route("/inicio")
 @login_required
-@role_required("prestador")
-def feed():
-    tier = request.args.get("tier", "")
+def inicio():
+    user = current_user()
+    tier = request.args.get("tier", "informal")
+    if tier not in ("informal", "profissional"):
+        tier = "informal"
+    q = request.args.get("q", "").strip()
+
     db = get_db()
-    query = "SELECT bicos.*, users.name AS contratante_nome FROM bicos JOIN users ON users.id = bicos.contratante_id WHERE bicos.status = 'aberto'"
-    params = []
-    if tier in ("informal", "profissional"):
-        query += " AND bicos.tier = ?"
-        params.append(tier)
+
+    em_andamento = []
+    if user["is_prestador"]:
+        em_andamento = db.execute(
+            """SELECT bicos.*, users.name AS contratante_nome
+               FROM bicos JOIN users ON users.id = bicos.contratante_id
+               WHERE bicos.prestador_id = ? AND bicos.status IN ('em_andamento', 'concluido')
+               ORDER BY bicos.created_at DESC""",
+            (user["id"],),
+        ).fetchall()
+
+    query = """SELECT bicos.*, users.name AS contratante_nome
+               FROM bicos JOIN users ON users.id = bicos.contratante_id
+               WHERE bicos.status = 'aberto' AND bicos.contratante_id != ? AND bicos.tier = ?"""
+    params = [user["id"], tier]
+    if q:
+        like = f"%{q}%"
+        query += " AND (bicos.title LIKE ? OR bicos.description LIKE ? OR bicos.category LIKE ? OR bicos.location LIKE ?)"
+        params += [like, like, like, like]
     query += " ORDER BY bicos.created_at DESC"
     bicos = db.execute(query, params).fetchall()
 
-    minhas_candidaturas = db.execute(
-        "SELECT bico_id, status FROM candidaturas WHERE prestador_id = ?", (session["user_id"],)
-    ).fetchall()
+    candidatadas = {}
+    if user["is_prestador"]:
+        rows = db.execute("SELECT bico_id, status FROM candidaturas WHERE prestador_id = ?", (user["id"],)).fetchall()
+        candidatadas = {r["bico_id"]: r["status"] for r in rows}
     db.close()
 
-    candidatadas = {c["bico_id"]: c["status"] for c in minhas_candidaturas}
-    return render_template("feed.html", bicos=bicos, tier=tier, candidatadas=candidatadas)
+    return render_template(
+        "inicio.html", bicos=bicos, tier=tier, q=q, em_andamento=em_andamento, candidatadas=candidatadas
+    )
 
 
-@app.route("/bicos/novo", methods=["GET", "POST"])
+@app.route("/publicar")
 @login_required
-@role_required("contratante")
+def publicar():
+    user = current_user()
+    bicos = []
+    candidaturas_por_bico = {}
+    avaliadas = set()
+
+    if user["is_contratante"]:
+        db = get_db()
+        bicos = db.execute(
+            "SELECT * FROM bicos WHERE contratante_id = ? ORDER BY created_at DESC", (user["id"],)
+        ).fetchall()
+
+        for bico in bicos:
+            candidatos = db.execute(
+                """SELECT candidaturas.*, users.name, users.is_professional,
+                          (SELECT ROUND(AVG(rating), 1) FROM avaliacoes WHERE prestador_id = users.id) AS avg_rating
+                   FROM candidaturas JOIN users ON users.id = candidaturas.prestador_id
+                   WHERE bico_id = ? ORDER BY candidaturas.created_at ASC""",
+                (bico["id"],),
+            ).fetchall()
+            candidaturas_por_bico[bico["id"]] = candidatos
+
+        avaliadas = {
+            row["bico_id"]
+            for row in db.execute("SELECT bico_id FROM avaliacoes WHERE contratante_id = ?", (user["id"],)).fetchall()
+        }
+        db.close()
+
+    return render_template(
+        "publicar.html", bicos=bicos, candidaturas_por_bico=candidaturas_por_bico, avaliadas=avaliadas
+    )
+
+
+@app.route("/publicar/novo", methods=["GET", "POST"])
+@login_required
+@contratante_required
 def novo_bico():
     if request.method == "POST":
         title = request.form["title"].strip()
@@ -225,54 +292,21 @@ def novo_bico():
         db.commit()
         db.close()
         flash("Bico publicado!")
-        return redirect(url_for("meus_bicos"))
+        return redirect(url_for("publicar"))
 
     return render_template("novo_bico.html", categorias=CATEGORIAS)
 
 
-@app.route("/meus-bicos")
-@login_required
-@role_required("contratante")
-def meus_bicos():
-    db = get_db()
-    bicos = db.execute(
-        "SELECT * FROM bicos WHERE contratante_id = ? ORDER BY created_at DESC", (session["user_id"],)
-    ).fetchall()
-
-    candidaturas_por_bico = {}
-    for bico in bicos:
-        candidatos = db.execute(
-            """SELECT candidaturas.*, users.name, users.is_professional,
-                      (SELECT ROUND(AVG(rating), 1) FROM avaliacoes WHERE prestador_id = users.id) AS avg_rating
-               FROM candidaturas JOIN users ON users.id = candidaturas.prestador_id
-               WHERE bico_id = ? ORDER BY candidaturas.created_at ASC""",
-            (bico["id"],),
-        ).fetchall()
-        candidaturas_por_bico[bico["id"]] = candidatos
-
-    avaliadas = {
-        row["bico_id"]
-        for row in db.execute(
-            "SELECT bico_id FROM avaliacoes WHERE contratante_id = ?", (session["user_id"],)
-        ).fetchall()
-    }
-    db.close()
-
-    return render_template(
-        "meus_bicos.html", bicos=bicos, candidaturas_por_bico=candidaturas_por_bico, avaliadas=avaliadas
-    )
-
-
 @app.route("/bicos/<int:bico_id>/candidatar", methods=["POST"])
 @login_required
-@role_required("prestador")
+@prestador_required
 def candidatar(bico_id):
     db = get_db()
     bico = db.execute("SELECT * FROM bicos WHERE id = ?", (bico_id,)).fetchone()
     if bico is None or bico["status"] != "aberto":
         db.close()
         flash("Esse bico não está mais disponível.")
-        return redirect(url_for("feed"))
+        return redirect(url_for("inicio"))
 
     try:
         db.execute(
@@ -283,19 +317,19 @@ def candidatar(bico_id):
             db,
             bico["contratante_id"],
             f"{session['name']} se candidatou ao bico \"{bico['title']}\".",
-            url_for("meus_bicos"),
+            url_for("publicar"),
         )
         db.commit()
         flash("Candidatura enviada!")
     except db.IntegrityError:
         flash("Você já se candidatou a esse bico.")
     db.close()
-    return redirect(url_for("feed"))
+    return redirect(url_for("inicio", tier=bico["tier"]))
 
 
 @app.route("/bicos/<int:bico_id>/aceitar/<int:prestador_id>", methods=["POST"])
 @login_required
-@role_required("contratante")
+@contratante_required
 def aceitar_candidato(bico_id, prestador_id):
     db = get_db()
     bico = db.execute("SELECT * FROM bicos WHERE id = ? AND contratante_id = ?", (bico_id, session["user_id"])).fetchone()
@@ -319,12 +353,12 @@ def aceitar_candidato(bico_id, prestador_id):
     db.commit()
     db.close()
     flash("Prestador aceito! O bico agora está em andamento.")
-    return redirect(url_for("meus_bicos"))
+    return redirect(url_for("publicar"))
 
 
 @app.route("/bicos/<int:bico_id>/concluir", methods=["POST"])
 @login_required
-@role_required("contratante")
+@contratante_required
 def concluir_bico(bico_id):
     db = get_db()
     bico = db.execute(
@@ -336,16 +370,16 @@ def concluir_bico(bico_id):
         abort(404)
 
     db.execute("UPDATE bicos SET status = 'concluido' WHERE id = ?", (bico_id,))
-    notificar(db, bico["prestador_id"], f"O bico \"{bico['title']}\" foi marcado como concluído.", url_for("meus_trabalhos"))
+    notificar(db, bico["prestador_id"], f"O bico \"{bico['title']}\" foi marcado como concluído.", url_for("inicio"))
     db.commit()
     db.close()
     flash("Bico marcado como concluído. Agora você pode pagar.")
-    return redirect(url_for("meus_bicos"))
+    return redirect(url_for("publicar"))
 
 
 @app.route("/bicos/<int:bico_id>/pagar", methods=["POST"])
 @login_required
-@role_required("contratante")
+@contratante_required
 def pagar_bico(bico_id):
     db = get_db()
     bico = db.execute(
@@ -357,16 +391,16 @@ def pagar_bico(bico_id):
         abort(404)
 
     db.execute("UPDATE bicos SET status = 'pago' WHERE id = ?", (bico_id,))
-    notificar(db, bico["prestador_id"], f"Pagamento do bico \"{bico['title']}\" recebido!", url_for("meus_trabalhos"))
+    notificar(db, bico["prestador_id"], f"Pagamento do bico \"{bico['title']}\" recebido!", url_for("inicio"))
     db.commit()
     db.close()
     flash("Pagamento simulado realizado com sucesso! Agora você pode avaliar o prestador.")
-    return redirect(url_for("meus_bicos"))
+    return redirect(url_for("publicar"))
 
 
 @app.route("/bicos/<int:bico_id>/avaliar", methods=["POST"])
 @login_required
-@role_required("contratante")
+@contratante_required
 def avaliar_bico(bico_id):
     rating = int(request.form["rating"])
     comment = request.form.get("comment", "").strip()
@@ -383,7 +417,7 @@ def avaliar_bico(bico_id):
     if rating < 1 or rating > 5:
         db.close()
         flash("Nota inválida.")
-        return redirect(url_for("meus_bicos"))
+        return redirect(url_for("publicar"))
 
     try:
         db.execute(
@@ -396,22 +430,28 @@ def avaliar_bico(bico_id):
     except db.IntegrityError:
         flash("Você já avaliou esse bico.")
     db.close()
-    return redirect(url_for("meus_bicos"))
+    return redirect(url_for("publicar"))
 
 
-@app.route("/meus-trabalhos")
+@app.route("/conversas")
 @login_required
-@role_required("prestador")
-def meus_trabalhos():
+def conversas():
+    user = current_user()
     db = get_db()
     bicos = db.execute(
-        """SELECT bicos.*, users.name AS contratante_nome
-           FROM bicos JOIN users ON users.id = bicos.contratante_id
-           WHERE bicos.prestador_id = ? ORDER BY bicos.created_at DESC""",
-        (session["user_id"],),
+        """SELECT bicos.*,
+                  CASE WHEN bicos.contratante_id = ? THEN prestador.name ELSE contratante.name END AS outro_nome,
+                  (SELECT text FROM mensagens WHERE bico_id = bicos.id ORDER BY created_at DESC LIMIT 1) AS ultima_mensagem,
+                  (SELECT created_at FROM mensagens WHERE bico_id = bicos.id ORDER BY created_at DESC LIMIT 1) AS ultima_data
+           FROM bicos
+           JOIN users AS contratante ON contratante.id = bicos.contratante_id
+           LEFT JOIN users AS prestador ON prestador.id = bicos.prestador_id
+           WHERE bicos.prestador_id IS NOT NULL AND (bicos.contratante_id = ? OR bicos.prestador_id = ?)
+           ORDER BY COALESCE(ultima_data, bicos.created_at) DESC""",
+        (user["id"], user["id"], user["id"]),
     ).fetchall()
     db.close()
-    return render_template("meus_trabalhos.html", bicos=bicos)
+    return render_template("conversas.html", bicos=bicos, user_id=user["id"])
 
 
 @app.route("/bicos/<int:bico_id>/chat", methods=["GET", "POST"])
@@ -473,7 +513,7 @@ def perfil():
     bicos_feitos = []
     avaliacoes = []
     rating_info = None
-    if user["role"] == "prestador":
+    if user["is_prestador"]:
         if user["is_professional"]:
             proof = db.execute("SELECT * FROM professional_proofs WHERE user_id = ?", (user["id"],)).fetchone()
         bicos_feitos = db.execute(
@@ -496,7 +536,88 @@ def perfil():
         bicos_feitos=bicos_feitos,
         rating_info=rating_info,
         avaliacoes=avaliacoes,
+        categorias=CATEGORIAS,
     )
+
+
+@app.route("/perfil/editar", methods=["GET", "POST"])
+@login_required
+def editar_perfil():
+    if request.method == "POST":
+        name = request.form["name"].strip()
+        email = request.form["email"].strip().lower()
+        nova_senha = request.form.get("nova_senha", "").strip()
+
+        if not name or not email:
+            flash("Nome e email são obrigatórios.")
+            return redirect(url_for("editar_perfil"))
+
+        db = get_db()
+        existing = db.execute("SELECT id FROM users WHERE email = ? AND id != ?", (email, session["user_id"])).fetchone()
+        if existing:
+            db.close()
+            flash("Esse email já está em uso por outra conta.")
+            return redirect(url_for("editar_perfil"))
+
+        if nova_senha:
+            db.execute(
+                "UPDATE users SET name = ?, email = ?, password_hash = ? WHERE id = ?",
+                (name, email, generate_password_hash(nova_senha), session["user_id"]),
+            )
+        else:
+            db.execute("UPDATE users SET name = ?, email = ? WHERE id = ?", (name, email, session["user_id"]))
+        db.commit()
+        db.close()
+
+        session["name"] = name
+        flash("Perfil atualizado!")
+        return redirect(url_for("perfil"))
+
+    return render_template("editar_perfil.html", user=current_user())
+
+
+@app.route("/perfil/ativar-papel", methods=["POST"])
+@login_required
+def ativar_papel():
+    papel = request.form.get("papel")
+    if papel not in ("prestador", "contratante"):
+        abort(400)
+
+    db = get_db()
+    if papel == "prestador":
+        db.execute("UPDATE users SET is_prestador = 1 WHERE id = ?", (session["user_id"],))
+    else:
+        db.execute("UPDATE users SET is_contratante = 1 WHERE id = ?", (session["user_id"],))
+    db.commit()
+    db.close()
+    flash(f"Agora você também pode usar o DuBico como {papel}!")
+    return redirect(url_for("perfil"))
+
+
+@app.route("/perfil/tornar-profissional", methods=["POST"])
+@login_required
+@prestador_required
+def tornar_profissional():
+    category = request.form.get("proof_category", "").strip()
+    description = request.form.get("proof_description", "").strip()
+    photo_path = None
+
+    photo = request.files.get("proof_photo")
+    if photo and photo.filename and allowed_file(photo.filename):
+        filename = secure_filename(f"user{session['user_id']}_{photo.filename}")
+        photo.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+        photo_path = filename
+
+    db = get_db()
+    db.execute("UPDATE users SET is_professional = 1 WHERE id = ?", (session["user_id"],))
+    db.execute(
+        "INSERT INTO professional_proofs (user_id, category, description, photo_path) VALUES (?, ?, ?, ?)",
+        (session["user_id"], category, description, photo_path),
+    )
+    db.commit()
+    db.close()
+    flash("Comprovação profissional enviada!")
+    return redirect(url_for("perfil"))
 
 
 if __name__ == "__main__":

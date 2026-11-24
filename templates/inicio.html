@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Início · DuBico{% endblock %}
+{% block content %}
+
+<form method="get" action="{{ url_for('inicio') }}" class="mb-4">
+  <input type="hidden" name="tier" value="{{ tier }}" />
+  <div class="bg-surface-card rounded-xl flex items-center px-3 py-3 gap-2">
+    <span class="text-gray-400">🔎</span>
+    <input type="text" name="q" value="{{ q }}" placeholder="Buscar um bico específico..."
+      class="bg-transparent flex-1 outline-none text-sm placeholder-gray-500" />
+  </div>
+</form>
+
+<div class="flex border-b border-surface-border mb-4">
+  <a href="{{ url_for('inicio', tier='informal', q=q) }}"
+     class="flex-1 text-center pb-2 text-sm font-medium {{ 'text-white border-b-2 border-brand-500' if tier == 'informal' else 'text-gray-500' }}">
+    Bicos
+  </a>
+  <a href="{{ url_for('inicio', tier='profissional', q=q) }}"
+     class="flex-1 text-center pb-2 text-sm font-medium {{ 'text-white border-b-2 border-brand-500' if tier == 'profissional' else 'text-gray-500' }}">
+    Profissionais
+  </a>
+</div>
+
+{% if em_andamento %}
+  <div class="mb-5">
+    <p class="text-sm font-semibold text-gray-300 mb-2">Seus trabalhos em andamento</p>
+    <div class="space-y-2">
+      {% for bico in em_andamento %}
+        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block bg-surface-card rounded-xl p-3">
+          <div class="flex justify-between items-start">
+            <p class="font-medium text-sm">{{ bico['title'] }}</p>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-raised text-gray-300">{{ bico['status'] }}</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">👤 {{ bico['contratante_nome'] }} · R$ {{ '%.2f' | format(bico['price']) }}</p>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<p class="text-sm font-semibold text-gray-300 mb-2">Sugeridos pra você</p>
+
+{% if not bicos %}
+  <p class="text-gray-500 text-sm">Nenhum bico encontrado por aqui.</p>
+{% endif %}
+
+<div class="space-y-3">
+  {% for bico in bicos %}
+    <div class="bg-surface-card rounded-xl p-4">
+      <div class="flex justify-between items-start">
+        <h2 class="font-semibold text-sm">{{ bico['title'] }}</h2>
+        <span class="text-[10px] px-2 py-0.5 rounded-full {{ 'bg-brand-900 text-brand-300' if bico['tier'] == 'profissional' else 'bg-surface-raised text-gray-300' }}">
+          {{ bico['category'] }}
+        </span>
+      </div>
+      <p class="text-sm text-gray-400 mt-1">{{ bico['description'] }}</p>
+      <p class="text-xs text-gray-500 mt-2">
+        📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
+        · 👤 {{ bico['contratante_nome'] }}
+      </p>
+      {% if bico['needs_materials'] %}
+        <p class="text-xs text-amber-500 mt-1">⚠️ Leve seu próprio material: {{ bico['materials_note'] }}</p>
+      {% endif %}
+      <div class="flex justify-between items-center mt-3">
+        <span class="font-bold text-brand-500">R$ {{ '%.2f' | format(bico['price']) }}</span>
+        {% set status = candidatadas.get(bico['id']) %}
+        {% if not current_user['is_prestador'] %}
+          <a href="{{ url_for('perfil') }}" class="text-xs text-gray-400 underline">Vire prestador pra se candidatar</a>
+        {% elif status %}
+          <span class="text-sm text-gray-400">
+            {{ 'Candidatura enviada' if status == 'pendente' else status }}
+          </span>
+        {% else %}
+          <form method="post" action="{{ url_for('candidatar', bico_id=bico['id']) }}">
+            <button type="submit" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-4 py-1.5">
+              Candidatar
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

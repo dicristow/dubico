@@ -25,9 +25,11 @@ def init_db():
             name TEXT NOT NULL,
             email TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
-            role TEXT NOT NULL CHECK (role IN ('prestador', 'contratante')),
+            is_prestador INTEGER NOT NULL DEFAULT 0,
+            is_contratante INTEGER NOT NULL DEFAULT 0,
             is_professional INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            CHECK (is_prestador = 1 OR is_contratante = 1)
         );
 
         CREATE TABLE IF NOT EXISTS professional_proofs (

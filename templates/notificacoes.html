@@ -9,13 +9,13 @@
 
 <div class="space-y-2">
   {% for n in lista %}
-    <div class="bg-white rounded-xl shadow p-3 text-sm {{ 'opacity-60' if n['read'] else '' }}">
+    <div class="bg-surface-card rounded-xl p-3 text-sm {{ 'opacity-50' if n['read'] else '' }}">
       {% if n['link'] %}
         <a href="{{ n['link'] }}" class="block">{{ n['text'] }}</a>
       {% else %}
         {{ n['text'] }}
       {% endif %}
-      <p class="text-xs text-gray-400 mt-1">{{ n['created_at'] }}</p>
+      <p class="text-xs text-gray-500 mt-1">{{ n['created_at'] }}</p>
     </div>
   {% endfor %}
 </div>

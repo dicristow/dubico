@@ -1,8 +1,10 @@
-# Do Bico
+# DuBico
 
-App web para achar e publicar bicos (trabalhos temporários), com duas camadas:
-- **Informal**: limpeza, jardinagem, pintura, mudança, etc.
-- **Profissional**: eletricista, encanador, etc. — exige comprovação (foto/recomendação).
+App mobile-first (estilo Uber, tema escuro) para achar e publicar bicos (trabalhos temporários), com duas camadas:
+- **Bicos**: limpeza, jardinagem, pintura, mudança, etc.
+- **Profissionais**: eletricista, encanador, etc. — exige comprovação (foto/recomendação).
+
+Uma mesma conta pode ser **contratante** (publica bicos) e **prestador** (faz bicos) ao mesmo tempo — dá pra ativar os dois papéis no cadastro ou depois, pelo Perfil.
 
 ## Como rodar
 
@@ -26,23 +28,29 @@ pip install -r requirements.txt
 
 - `app.py` — rotas e lógica (Flask)
 - `database.py` — schema do banco (SQLite) e categorias
-- `templates/` — páginas HTML (Jinja2 + Tailwind via CDN)
+- `templates/` — páginas HTML (Jinja2 + Tailwind via CDN, tema escuro)
 - `static/uploads/` — fotos de comprovação profissional
 - `dobico.db` — banco de dados (criado automaticamente no primeiro `python3 app.py`, não precisa versionar)
 
+## Navegação (4 abas, igual pra todo mundo)
+
+1. **Início** — busca + abas "Bicos" / "Profissionais" + seus trabalhos em andamento (se for prestador) + feed de sugestões
+2. **Publicar** — suas publicações como contratante (candidatos, aceitar, concluir, pagar, avaliar) + botão para criar um novo bico
+3. **Chat** — lista de conversas com quem você está trabalhando, uma por bico aceito
+4. **Perfil** — dados da conta, ativar papel de prestador/contratante, virar profissional, editar informações, sair
+
 ## Fluxo implementado
 
-1. Cadastro como **prestador** ou **contratante**; prestador pode marcar que é profissional e anexar prova (categoria + descrição + foto)
+1. Cadastro marcando **contratante**, **prestador**, ou os dois; prestador pode marcar que é profissional e anexar prova (categoria + descrição + foto). Quem só ativou um papel pode ativar o outro depois, pelo Perfil
 2. Contratante publica um bico: título, descrição, categoria (informal/profissional), local, preço, e se precisa que o prestador leve material próprio
-3. Prestador vê o feed de bicos abertos, filtra por tipo, e se candidata
-4. Contratante vê os candidatos de cada bico (com a nota média de cada um) e aceita um
-5. Contratante e prestador combinam os detalhes pelo **chat** do bico
+3. Prestador busca/filtra na aba Início e se candidata
+4. Contratante vê os candidatos de cada bico (com a nota média de cada um) na aba Publicar e aceita um
+5. Contratante e prestador combinam os detalhes pelo **chat**
 6. Contratante marca o bico como concluído
 7. Contratante "paga" (pagamento simulado — sem gateway real)
 8. Contratante avalia o prestador (1-5 estrelas + comentário)
 9. **Notificações** avisam cada usuário nos momentos-chave: nova candidatura, aceite/rejeição, nova mensagem, pagamento recebido, avaliação recebida
 10. Local de cada bico tem um link "ver no mapa" que abre o Google Maps com o endereço
-11. Perfil mostra dados do usuário, comprovação profissional, nota média e avaliações recebidas
 
 ## Fora do escopo (ideias para evoluir depois da entrega)
 
@@ -54,7 +62,7 @@ pip install -r requirements.txt
 ## Sugestão de divisão de tarefas no grupo
 
 - **Pessoa A — Banco e backend de bicos**: ajustar `database.py`/rotas de publicar, listar e filtrar bicos
-- **Pessoa B — Backend de usuários**: cadastro, login, perfil, comprovação profissional
+- **Pessoa B — Backend de usuários**: cadastro, login, perfil, papéis duplos, comprovação profissional
 - **Pessoa C — Frontend/visual**: ajustar `templates/`, cores, responsividade, ícones
 - **Pessoa D — Fluxo de candidatura/pagamento + apresentação**: aceitar candidato, concluir, pagar simulado, e preparar o roteiro de demo
 

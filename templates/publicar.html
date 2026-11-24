@@ -1,34 +1,46 @@
 {% extends "base.html" %}
-{% block title %}Meus bicos{% endblock %}
+{% block title %}Publicar · DuBico{% endblock %}
 {% block content %}
-<div class="flex justify-between items-center mb-3">
-  <h1 class="text-2xl font-bold">Meus bicos</h1>
-  <a href="{{ url_for('novo_bico') }}" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-3 py-1.5">+ Novo</a>
+<div class="flex justify-between items-center mb-4">
+  <h1 class="text-2xl font-bold">Suas publicações</h1>
+  {% if current_user['is_contratante'] %}
+    <a href="{{ url_for('novo_bico') }}" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-3 py-1.5">+ Novo</a>
+  {% endif %}
 </div>
 
-{% if not bicos %}
+{% if not current_user['is_contratante'] %}
+  <div class="bg-surface-card rounded-xl p-4 text-center">
+    <p class="text-sm text-gray-300 mb-3">Você ainda não ativou o papel de contratante.</p>
+    <form method="post" action="{{ url_for('ativar_papel') }}">
+      <input type="hidden" name="papel" value="contratante" />
+      <button type="submit" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-4 py-2">
+        Quero publicar bicos
+      </button>
+    </form>
+  </div>
+{% elif not bicos %}
   <p class="text-gray-500 text-sm">Você ainda não publicou nenhum bico.</p>
 {% endif %}
 
 <div class="space-y-3">
   {% for bico in bicos %}
-    <div class="bg-white rounded-xl shadow p-4">
+    <div class="bg-surface-card rounded-xl p-4">
       <div class="flex justify-between items-start">
-        <h2 class="font-semibold">{{ bico['title'] }}</h2>
-        <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ bico['status'] }}</span>
+        <h2 class="font-semibold text-sm">{{ bico['title'] }}</h2>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-raised text-gray-300">{{ bico['status'] }}</span>
       </div>
-      <p class="text-sm text-gray-600 mt-1">{{ bico['description'] }}</p>
-      <p class="text-sm text-gray-500 mt-1">
+      <p class="text-sm text-gray-400 mt-1">{{ bico['description'] }}</p>
+      <p class="text-xs text-gray-500 mt-1">
         📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
       </p>
-      <p class="font-bold text-brand-700 mt-2">R$ {{ '%.2f' | format(bico['price']) }}</p>
+      <p class="font-bold text-brand-500 mt-2">R$ {{ '%.2f' | format(bico['price']) }}</p>
 
       {% if bico['status'] == 'aberto' %}
-        <div class="mt-3 border-t pt-2">
+        <div class="mt-3 border-t border-surface-border pt-2">
           <p class="text-sm font-medium mb-1">Candidatos:</p>
           {% set candidatos = candidaturas_por_bico.get(bico['id'], []) %}
           {% if not candidatos %}
-            <p class="text-sm text-gray-400">Nenhuma candidatura ainda.</p>
+            <p class="text-sm text-gray-500">Nenhuma candidatura ainda.</p>
           {% endif %}
           {% for cand in candidatos %}
             <div class="flex justify-between items-center text-sm py-1">
@@ -47,7 +59,7 @@
           {% endfor %}
         </div>
       {% elif bico['status'] == 'em_andamento' %}
-        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-white border border-brand-600 text-brand-700 text-sm font-medium rounded-lg py-2">
+        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-surface-raised text-brand-400 text-sm font-medium rounded-lg py-2">
           💬 Conversar
         </a>
         <form method="post" action="{{ url_for('concluir_bico', bico_id=bico['id']) }}" class="mt-2">
@@ -56,7 +68,7 @@
           </button>
         </form>
       {% elif bico['status'] == 'concluido' %}
-        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-white border border-brand-600 text-brand-700 text-sm font-medium rounded-lg py-2">
+        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-surface-raised text-brand-400 text-sm font-medium rounded-lg py-2">
           💬 Conversar
         </a>
         <form method="post" action="{{ url_for('pagar_bico', bico_id=bico['id']) }}" class="mt-2">
@@ -65,22 +77,22 @@
           </button>
         </form>
       {% elif bico['status'] == 'pago' %}
-        <p class="text-sm text-green-700 font-medium mt-3">✅ Pago</p>
+        <p class="text-sm text-green-500 font-medium mt-3">✅ Pago</p>
         {% if bico['id'] not in avaliadas %}
-          <form method="post" action="{{ url_for('avaliar_bico', bico_id=bico['id']) }}" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2">
+          <form method="post" action="{{ url_for('avaliar_bico', bico_id=bico['id']) }}" class="mt-2 bg-surface-raised rounded-lg p-3 space-y-2">
             <p class="text-sm font-medium">Avalie o prestador:</p>
-            <select name="rating" required class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm">
+            <select name="rating" required class="w-full bg-black border border-surface-border rounded-lg px-2 py-1 text-sm">
               <option value="5">5★ - Excelente</option>
               <option value="4">4★ - Muito bom</option>
               <option value="3">3★ - Bom</option>
               <option value="2">2★ - Regular</option>
               <option value="1">1★ - Ruim</option>
             </select>
-            <textarea name="comment" rows="2" placeholder="Comentário (opcional)" class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm"></textarea>
+            <textarea name="comment" rows="2" placeholder="Comentário (opcional)" class="w-full bg-black border border-surface-border rounded-lg px-2 py-1 text-sm"></textarea>
             <button type="submit" class="w-full bg-brand-600 text-white text-sm font-medium rounded-lg py-1.5">Enviar avaliação</button>
           </form>
         {% else %}
-          <p class="text-xs text-gray-400 mt-1">Você já avaliou esse prestador.</p>
+          <p class="text-xs text-gray-500 mt-1">Você já avaliou esse prestador.</p>
         {% endif %}
       {% endif %}
     </div>
