@@ -22,6 +22,10 @@ def login_required(view):
     def wrapped(*args, **kwargs):
         if "user_id" not in session:
             return redirect(url_for("login"))
+        if current_user() is None:
+            session.clear()
+            flash("Sua sessão expirou. Faça login novamente.")
+            return redirect(url_for("login"))
         return view(*args, **kwargs)
 
     return wrapped
