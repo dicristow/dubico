@@ -1,67 +1,68 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Publicar bico{% endblock %}
 {% block content %}
-<a href="{{ url_for('publicar') }}" class="text-sm text-gray-400">← Publicar</a>
-<h1 class="text-2xl font-bold mb-4 mt-1">Publicar um bico</h1>
+<a href="{{ url_for('publicar') }}" class="flex items-center gap-1.5 text-sm text-inksoft mb-2">{{ icon('arrow-left', 'w-4 h-4') }}Publicar</a>
+<h1 class="font-display font-semibold text-2xl mb-4">Publicar um bico</h1>
 
-<form method="post" class="space-y-4">
+<form method="post" class="space-y-3.5">
   <div>
-    <label class="block text-sm font-medium mb-1">Título</label>
+    <label class="block text-sm font-medium mb-1.5">Título</label>
     <input type="text" name="title" required placeholder="Ex: Pintar sala de estar"
-      class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2" />
+      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
   </div>
 
   <div>
-    <label class="block text-sm font-medium mb-1">Descrição</label>
+    <label class="block text-sm font-medium mb-1.5">Descrição</label>
     <textarea name="description" rows="3" required placeholder="Descreva o que precisa ser feito"
-      class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2"></textarea>
+      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm"></textarea>
   </div>
 
   <div>
     <label class="block text-sm font-medium mb-2">Tipo de bico</label>
     <div class="grid grid-cols-2 gap-3">
-      <label class="border border-surface-border rounded-lg p-3 cursor-pointer flex flex-col items-center text-center has-[:checked]:border-brand-500 has-[:checked]:bg-surface-raised">
-        <input type="radio" name="tier" value="informal" required onchange="updateCategorias()" />
-        <span class="text-sm font-medium mt-1">Informal</span>
+      <label class="border border-line rounded-xl p-3.5 cursor-pointer flex flex-col items-center text-center gap-1 has-[:checked]:border-ink has-[:checked]:bg-paper">
+        <input type="radio" name="tier" value="informal" required onchange="updateCategorias()" class="sr-only" />
+        <span class="text-sm font-medium">Informal</span>
       </label>
-      <label class="border border-surface-border rounded-lg p-3 cursor-pointer flex flex-col items-center text-center has-[:checked]:border-brand-500 has-[:checked]:bg-surface-raised">
-        <input type="radio" name="tier" value="profissional" required onchange="updateCategorias()" />
-        <span class="text-sm font-medium mt-1">Profissional</span>
+      <label class="border border-line rounded-xl p-3.5 cursor-pointer flex flex-col items-center text-center gap-1 has-[:checked]:border-ink has-[:checked]:bg-paper">
+        <input type="radio" name="tier" value="profissional" required onchange="updateCategorias()" class="sr-only" />
+        <span class="text-sm font-medium">Profissional</span>
       </label>
     </div>
   </div>
 
   <div>
-    <label class="block text-sm font-medium mb-1">Categoria</label>
-    <select name="category" id="category-select" required class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2">
+    <label class="block text-sm font-medium mb-1.5">Categoria</label>
+    <select name="category" id="category-select" required class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm">
       <option value="" disabled selected>Escolha o tipo primeiro</option>
     </select>
   </div>
 
   <div>
-    <label class="block text-sm font-medium mb-1">Local</label>
+    <label class="block text-sm font-medium mb-1.5">Local</label>
     <input type="text" name="location" required placeholder="Ex: Bairro Centro, Rua X"
-      class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2" />
+      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
   </div>
 
   <div>
-    <label class="block text-sm font-medium mb-1">Preço (R$)</label>
+    <label class="block text-sm font-medium mb-1.5">Preço (R$)</label>
     <input type="number" name="price" step="0.01" min="0" required
-      class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2" />
+      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
   </div>
 
-  <div class="border-t border-surface-border pt-4">
-    <label class="flex items-center gap-2">
+  <div class="border-t border-line pt-4">
+    <label class="flex items-center gap-2.5">
       <input type="checkbox" name="needs_materials" id="needs_materials" onchange="toggleMaterialsNote()" />
       <span class="text-sm">O prestador precisa levar material/ferramenta própria</span>
     </label>
     <div id="materials-note" class="hidden mt-2">
       <textarea name="materials_note" rows="2" placeholder="Ex: preciso que leve a própria tinta"
-        class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2"></textarea>
+        class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm"></textarea>
     </div>
   </div>
 
-  <button type="submit" class="w-full bg-brand-600 text-white font-semibold rounded-lg py-2.5">
+  <button type="submit" class="btn-press w-full bg-ink text-white font-medium rounded-full py-3 mt-2">
     Publicar
   </button>
 </form>

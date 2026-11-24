@@ -5,3 +5,4 @@ dobico.db
 static/uploads/*
 !static/uploads/.gitkeep
 server.log
+bin/

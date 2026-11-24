@@ -347,7 +347,12 @@ def aceitar_candidato(bico_id, prestador_id):
         "UPDATE candidaturas SET status = 'rejeitado' WHERE bico_id = ? AND prestador_id != ?", (bico_id, prestador_id)
     )
 
-    notificar(db, prestador_id, f"Você foi aceito no bico \"{bico['title']}\"!", url_for("chat", bico_id=bico_id))
+    notificar(
+        db,
+        prestador_id,
+        f"Você foi aceito no bico \"{bico['title']}\"!",
+        url_for("chat", bico_id=bico_id, candidato_id=prestador_id),
+    )
     rejeitados = db.execute(
         "SELECT prestador_id FROM candidaturas WHERE bico_id = ? AND prestador_id != ?", (bico_id, prestador_id)
     ).fetchall()
@@ -443,56 +448,113 @@ def conversas():
     user = current_user()
     db = get_db()
     bicos = db.execute(
-        """SELECT bicos.*,
-                  CASE WHEN bicos.contratante_id = ? THEN prestador.name ELSE contratante.name END AS outro_nome,
-                  (SELECT text FROM mensagens WHERE bico_id = bicos.id ORDER BY created_at DESC LIMIT 1) AS ultima_mensagem,
-                  (SELECT created_at FROM mensagens WHERE bico_id = bicos.id ORDER BY created_at DESC LIMIT 1) AS ultima_data
-           FROM bicos
+        """SELECT bicos.id AS bico_id, candidaturas.prestador_id AS candidato_id, bicos.title, bicos.status AS bico_status,
+                  candidaturas.status AS candidatura_status, prestador.name AS outro_nome,
+                  (SELECT text FROM mensagens WHERE bico_id = bicos.id AND candidato_id = candidaturas.prestador_id ORDER BY created_at DESC LIMIT 1) AS ultima_mensagem,
+                  (SELECT created_at FROM mensagens WHERE bico_id = bicos.id AND candidato_id = candidaturas.prestador_id ORDER BY created_at DESC LIMIT 1) AS ultima_data
+           FROM candidaturas
+           JOIN bicos ON bicos.id = candidaturas.bico_id
+           JOIN users AS prestador ON prestador.id = candidaturas.prestador_id
+           WHERE bicos.contratante_id = ?
+             AND (candidaturas.status = 'aceito' OR EXISTS (
+                   SELECT 1 FROM mensagens WHERE bico_id = bicos.id AND candidato_id = candidaturas.prestador_id
+             ))
+
+           UNION ALL
+
+           SELECT bicos.id, candidaturas.prestador_id, bicos.title, bicos.status,
+                  candidaturas.status, contratante.name,
+                  (SELECT text FROM mensagens WHERE bico_id = bicos.id AND candidato_id = candidaturas.prestador_id ORDER BY created_at DESC LIMIT 1),
+                  (SELECT created_at FROM mensagens WHERE bico_id = bicos.id AND candidato_id = candidaturas.prestador_id ORDER BY created_at DESC LIMIT 1)
+           FROM candidaturas
+           JOIN bicos ON bicos.id = candidaturas.bico_id
            JOIN users AS contratante ON contratante.id = bicos.contratante_id
-           LEFT JOIN users AS prestador ON prestador.id = bicos.prestador_id
-           WHERE bicos.prestador_id IS NOT NULL AND (bicos.contratante_id = ? OR bicos.prestador_id = ?)
-           ORDER BY COALESCE(ultima_data, bicos.created_at) DESC""",
-        (user["id"], user["id"], user["id"]),
+           WHERE candidaturas.prestador_id = ?
+             AND (candidaturas.status = 'aceito' OR EXISTS (
+                   SELECT 1 FROM mensagens WHERE bico_id = bicos.id AND candidato_id = candidaturas.prestador_id
+             ))
+
+           ORDER BY ultima_data DESC""",
+        (user["id"], user["id"]),
     ).fetchall()
     db.close()
-    return render_template("conversas.html", bicos=bicos, user_id=user["id"])
+    return render_template("conversas.html", bicos=bicos)
 
 
-@app.route("/bicos/<int:bico_id>/chat", methods=["GET", "POST"])
+@app.route("/bicos/<int:bico_id>/chat/<int:candidato_id>", methods=["GET", "POST"])
 @login_required
-def chat(bico_id):
+def chat(bico_id, candidato_id):
     db = get_db()
     bico = db.execute("SELECT * FROM bicos WHERE id = ?", (bico_id,)).fetchone()
     if bico is None:
         db.close()
         abort(404)
 
+    candidatura = db.execute(
+        "SELECT * FROM candidaturas WHERE bico_id = ? AND prestador_id = ?", (bico_id, candidato_id)
+    ).fetchone()
+    if candidatura is None:
+        db.close()
+        abort(404)
+
     user_id = session["user_id"]
-    if user_id not in (bico["contratante_id"], bico["prestador_id"]):
+    if user_id not in (bico["contratante_id"], candidato_id):
         db.close()
         abort(403)
+
+    outro_id = candidato_id if user_id == bico["contratante_id"] else bico["contratante_id"]
 
     if request.method == "POST":
         text = request.form.get("text", "").strip()
         if text:
             db.execute(
-                "INSERT INTO mensagens (bico_id, sender_id, text) VALUES (?, ?, ?)",
-                (bico_id, user_id, text),
+                "INSERT INTO mensagens (bico_id, candidato_id, sender_id, text) VALUES (?, ?, ?, ?)",
+                (bico_id, candidato_id, user_id, text),
             )
-            outro_id = bico["prestador_id"] if user_id == bico["contratante_id"] else bico["contratante_id"]
-            notificar(db, outro_id, f"Nova mensagem sobre \"{bico['title']}\".", url_for("chat", bico_id=bico_id))
+            notificar(
+                db, outro_id, f"Nova mensagem sobre \"{bico['title']}\".", url_for("chat", bico_id=bico_id, candidato_id=candidato_id)
+            )
             db.commit()
         db.close()
-        return redirect(url_for("chat", bico_id=bico_id))
+        return redirect(url_for("chat", bico_id=bico_id, candidato_id=candidato_id))
 
+    outro = db.execute("SELECT * FROM users WHERE id = ?", (outro_id,)).fetchone()
     mensagens = db.execute(
         """SELECT mensagens.*, users.name AS sender_name
            FROM mensagens JOIN users ON users.id = mensagens.sender_id
-           WHERE bico_id = ? ORDER BY mensagens.created_at ASC""",
-        (bico_id,),
+           WHERE bico_id = ? AND candidato_id = ? ORDER BY mensagens.created_at ASC""",
+        (bico_id, candidato_id),
     ).fetchall()
     db.close()
-    return render_template("chat.html", bico=bico, mensagens=mensagens, user_id=user_id)
+    return render_template("chat.html", bico=bico, outro=outro, mensagens=mensagens, user_id=user_id)
+
+
+@app.route("/prestadores/<int:user_id>")
+@login_required
+def ver_perfil(user_id):
+    db = get_db()
+    prestador = db.execute("SELECT * FROM users WHERE id = ? AND is_prestador = 1", (user_id,)).fetchone()
+    if prestador is None:
+        db.close()
+        abort(404)
+
+    proof = None
+    if prestador["is_professional"]:
+        proof = db.execute("SELECT * FROM professional_proofs WHERE user_id = ?", (user_id,)).fetchone()
+
+    rating_info = db.execute(
+        "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE prestador_id = ?",
+        (user_id,),
+    ).fetchone()
+    avaliacoes = db.execute(
+        """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
+           WHERE avaliacoes.prestador_id = ? ORDER BY avaliacoes.created_at DESC""",
+        (user_id,),
+    ).fetchall()
+    db.close()
+    return render_template(
+        "ver_perfil.html", prestador=prestador, proof=proof, rating_info=rating_info, avaliacoes=avaliacoes
+    )
 
 
 @app.route("/notificacoes")
@@ -626,4 +688,4 @@ def tornar_profissional():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True, port=5001, use_reloader=False)
+    app.run(host="0.0.0.0", debug=True, port=5001, use_reloader=False)

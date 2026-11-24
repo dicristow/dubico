@@ -1,28 +1,35 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Chat · {{ bico['title'] }}{% endblock %}
 {% block content %}
-<a href="{{ url_for('conversas') }}" class="text-sm text-gray-400">← Conversas</a>
-<h1 class="text-xl font-bold mb-1 mt-1">{{ bico['title'] }}</h1>
-<p class="text-sm text-gray-500 mb-4">Combine os detalhes do bico por aqui.</p>
+<a href="{{ url_for('conversas') }}" class="flex items-center gap-1.5 text-sm text-inksoft mb-2">{{ icon('arrow-left', 'w-4 h-4') }}Conversas</a>
+
+<div class="flex items-center justify-between mb-4">
+  <div>
+    <p class="font-display font-semibold">{{ bico['title'] }}</p>
+    <a href="{{ url_for('ver_perfil', user_id=outro['id']) }}" class="text-sm text-accent underline">{{ outro['name'] }}</a>
+  </div>
+</div>
 
 <div class="space-y-2 mb-4">
   {% if not mensagens %}
-    <p class="text-sm text-gray-500">Nenhuma mensagem ainda. Diga olá!</p>
+    <p class="text-sm text-inksoft">Nenhuma mensagem ainda. Diga olá!</p>
   {% endif %}
   {% for m in mensagens %}
     <div class="flex {{ 'justify-end' if m['sender_id'] == user_id else 'justify-start' }}">
-      <div class="max-w-[80%] rounded-xl px-3 py-2 text-sm {{ 'bg-brand-600 text-white' if m['sender_id'] == user_id else 'bg-surface-card' }}">
-        <p class="text-xs opacity-70 mb-0.5">{{ m['sender_name'] }}</p>
+      <div class="max-w-[80%] rounded-2xl px-3.5 py-2 text-sm {{ 'bg-ink text-white' if m['sender_id'] == user_id else 'bg-surface border border-line' }}">
         {{ m['text'] }}
       </div>
     </div>
   {% endfor %}
 </div>
 
-<form method="post" class="flex gap-2 sticky bottom-20">
+<form method="post" class="flex gap-2 sticky bottom-24">
   <input type="text" name="text" required placeholder="Escreva uma mensagem..."
-    class="flex-1 bg-surface-card border border-surface-border rounded-lg px-3 py-2 text-sm placeholder-gray-500" />
-  <button type="submit" class="bg-brand-600 text-white rounded-lg px-4 text-sm font-medium">Enviar</button>
+    class="flex-1 bg-surface border border-line rounded-full px-4 py-2.5 text-sm placeholder-inksoft" />
+  <button type="submit" class="btn-press bg-ink text-white rounded-full w-11 h-11 flex items-center justify-center shrink-0">
+    {{ icon('send', 'w-4 h-4') }}
+  </button>
 </form>
-<p class="text-xs text-gray-500 mt-2 text-center">Recarregue a página para ver novas mensagens.</p>
+<p class="text-xs text-inksoft mt-2 text-center">Recarregue a página para ver novas mensagens.</p>
 {% endblock %}

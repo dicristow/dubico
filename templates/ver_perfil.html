@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ prestador['name'] }} · DuBico{% endblock %}
+{% block content %}
+<a href="javascript:history.back()" class="flex items-center gap-1.5 text-sm text-inksoft mb-3">{{ icon('arrow-left', 'w-4 h-4') }}Voltar</a>
+
+<div class="ticket p-5">
+  <div class="flex items-center gap-3">
+    <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg">
+      {{ prestador['name'][0] | upper }}
+    </div>
+    <div>
+      <p class="font-medium flex items-center gap-1.5">
+        {{ prestador['name'] }}
+        {% if prestador['is_professional'] %}{{ icon('check-circle', 'w-4 h-4 text-good') }}{% endif %}
+      </p>
+      {% if rating_info and rating_info['total'] %}
+        <p class="flex items-center gap-1 text-sm text-gold mt-0.5">
+          {{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }} avaliações)</span>
+        </p>
+      {% else %}
+        <p class="text-sm text-inksoft mt-0.5">Ainda sem avaliações</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if proof %}
+  <div class="ticket p-5 mt-3">
+    <p class="font-display font-semibold text-sm mb-2">Comprovação profissional</p>
+    <p class="text-sm"><span class="font-medium">{{ proof['category'] }}</span></p>
+    {% if proof['description'] %}<p class="text-sm text-inksoft mt-1">{{ proof['description'] }}</p>{% endif %}
+    {% if proof['photo_path'] %}
+      <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if avaliacoes %}
+  <div class="mt-4">
+    <p class="font-display font-semibold text-sm mb-2">Avaliações</p>
+    <div class="space-y-2">
+      {% for a in avaliacoes %}
+        <div class="ticket p-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-inksoft">{{ a['title'] }}</p>
+            <p class="flex items-center gap-1 text-sm font-medium text-gold">{{ icon('star', 'w-3.5 h-3.5') }}{{ a['rating'] }}</p>
+          </div>
+          {% if a['comment'] %}<p class="text-sm mt-1">{{ a['comment'] }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -4,50 +4,63 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}DuBico{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            body: ['"Work Sans"', 'sans-serif'],
+          },
           colors: {
-            brand: {
-              50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74',
-              400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c',
-              900: '#7c2d12'
-            },
-            surface: {
-              DEFAULT: '#000000',
-              card: '#1c1c1e',
-              raised: '#2c2c2e',
-              border: '#3a3a3c'
-            }
+            paper: '#F6F3EC',
+            surface: '#FFFFFF',
+            ink: '#211E1A',
+            inksoft: '#766F62',
+            line: '#E7E1D2',
+            accent: { DEFAULT: '#E35B23', dark: '#B5440F', tint: '#FCE9DB' },
+            good: '#1E7A4A',
+            gold: '#C2850F',
           }
         }
       }
     }
   </script>
+  <style>
+    body { font-family: 'Work Sans', sans-serif; }
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .ticket { position: relative; border: 1px solid #E7E1D2; border-radius: 1rem; background: #FFFFFF; overflow: hidden; }
+    .ticket::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
+    .ticket-informal::before { background: #211E1A; }
+    .ticket-profissional::before { background: #E35B23; }
+    .btn-press { transition: transform .12s ease, background-color .12s ease; }
+    .btn-press:active { transform: scale(0.96); }
+  </style>
 </head>
-<body class="bg-black text-white min-h-screen flex flex-col">
+<body class="bg-paper text-ink min-h-screen flex flex-col">
 
-  <header class="bg-black px-4 py-3 flex items-center justify-between border-b border-surface-border">
-    <a href="{{ url_for('index') }}" class="text-xl font-bold tracking-tight">🔨 DuBico</a>
+  <header class="bg-paper px-4 pt-4 pb-3 flex items-center justify-between">
+    <a href="{{ url_for('index') }}" class="font-display font-bold text-xl tracking-tight">DuBico</a>
     {% if current_user %}
-      <div class="flex items-center gap-3">
-        <a href="{{ url_for('notificacoes') }}" class="relative text-xl leading-none">
-          🔔
-          {% if unread_count %}
-            <span class="absolute -top-1.5 -right-2 bg-brand-600 text-white text-[10px] rounded-full px-1.5">{{ unread_count }}</span>
-          {% endif %}
-        </a>
-      </div>
+      <a href="{{ url_for('notificacoes') }}" class="relative w-9 h-9 rounded-full bg-surface border border-line flex items-center justify-center">
+        {% from "_icons.html" import icon %}
+        {{ icon('bell', 'w-4 h-4 text-ink') }}
+        {% if unread_count %}
+          <span class="absolute -top-1 -right-1 bg-accent text-white text-[10px] leading-none font-medium rounded-full w-4 h-4 flex items-center justify-center px-1">{{ unread_count }}</span>
+        {% endif %}
+      </a>
     {% endif %}
   </header>
 
-  <main class="flex-1 max-w-md w-full mx-auto px-4 py-4 pb-24">
+  <main class="flex-1 max-w-md w-full mx-auto px-4 py-2 pb-28">
     {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for msg in messages %}
-          <div class="bg-surface-card border border-surface-border text-sm rounded-lg px-3 py-2 mb-3">
+          <div class="bg-surface border border-line text-sm rounded-xl px-3.5 py-2.5 mb-3">
             {{ msg }}
           </div>
         {% endfor %}
@@ -58,18 +71,19 @@
   </main>
 
   {% if current_user %}
-  <nav class="fixed bottom-0 left-0 right-0 bg-surface-card border-t border-surface-border max-w-md mx-auto w-full flex justify-around py-2">
-    <a href="{{ url_for('inicio') }}" class="flex flex-col items-center text-xs gap-0.5 px-3 py-1 {{ 'text-brand-500' if request.endpoint == 'inicio' else 'text-gray-400' }}">
-      <span class="text-xl">🏠</span>Início
+  {% from "_icons.html" import icon %}
+  <nav class="fixed bottom-0 left-0 right-0 bg-surface border-t border-line max-w-md mx-auto w-full flex justify-around pt-2 pb-3">
+    <a href="{{ url_for('inicio') }}" class="flex flex-col items-center text-[11px] gap-1 px-4 py-1 {{ 'text-accent' if request.endpoint == 'inicio' else 'text-inksoft' }}">
+      {{ icon('home', 'w-5 h-5') }}Início
     </a>
-    <a href="{{ url_for('publicar') }}" class="flex flex-col items-center text-xs gap-0.5 px-3 py-1 {{ 'text-brand-500' if request.endpoint in ('publicar', 'novo_bico') else 'text-gray-400' }}">
-      <span class="text-xl">➕</span>Publicar
+    <a href="{{ url_for('publicar') }}" class="flex flex-col items-center text-[11px] gap-1 px-4 py-1 {{ 'text-accent' if request.endpoint in ('publicar', 'novo_bico') else 'text-inksoft' }}">
+      {{ icon('plus', 'w-5 h-5') }}Publicar
     </a>
-    <a href="{{ url_for('conversas') }}" class="flex flex-col items-center text-xs gap-0.5 px-3 py-1 {{ 'text-brand-500' if request.endpoint in ('conversas', 'chat') else 'text-gray-400' }}">
-      <span class="text-xl">💬</span>Chat
+    <a href="{{ url_for('conversas') }}" class="flex flex-col items-center text-[11px] gap-1 px-4 py-1 {{ 'text-accent' if request.endpoint in ('conversas', 'chat') else 'text-inksoft' }}">
+      {{ icon('chat', 'w-5 h-5') }}Chat
     </a>
-    <a href="{{ url_for('perfil') }}" class="flex flex-col items-center text-xs gap-0.5 px-3 py-1 {{ 'text-brand-500' if request.endpoint in ('perfil', 'editar_perfil') else 'text-gray-400' }}">
-      <span class="text-xl">👤</span>Perfil
+    <a href="{{ url_for('perfil') }}" class="flex flex-col items-center text-[11px] gap-1 px-4 py-1 {{ 'text-accent' if request.endpoint in ('perfil', 'editar_perfil', 'ver_perfil') else 'text-inksoft' }}">
+      {{ icon('user', 'w-5 h-5') }}Perfil
     </a>
   </nav>
   {% endif %}

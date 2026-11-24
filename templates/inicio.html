@@ -1,79 +1,86 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Início · DuBico{% endblock %}
 {% block content %}
 
-<form method="get" action="{{ url_for('inicio') }}" class="mb-4">
+<form method="get" action="{{ url_for('inicio') }}" class="mb-3">
   <input type="hidden" name="tier" value="{{ tier }}" />
-  <div class="bg-surface-card rounded-xl flex items-center px-3 py-3 gap-2">
-    <span class="text-gray-400">🔎</span>
+  <div class="bg-surface border border-line rounded-full flex items-center px-4 py-2.5 gap-2.5">
+    {{ icon('search', 'w-4 h-4 text-inksoft') }}
     <input type="text" name="q" value="{{ q }}" placeholder="Buscar um bico específico..."
-      class="bg-transparent flex-1 outline-none text-sm placeholder-gray-500" />
+      class="bg-transparent flex-1 outline-none text-sm placeholder-inksoft" />
   </div>
 </form>
 
-<div class="flex border-b border-surface-border mb-4">
+<div class="flex bg-surface border border-line rounded-full p-1 mb-5">
   <a href="{{ url_for('inicio', tier='informal', q=q) }}"
-     class="flex-1 text-center pb-2 text-sm font-medium {{ 'text-white border-b-2 border-brand-500' if tier == 'informal' else 'text-gray-500' }}">
+     class="flex-1 text-center py-2 rounded-full text-sm font-medium {{ 'bg-ink text-white' if tier == 'informal' else 'text-inksoft' }}">
     Bicos
   </a>
   <a href="{{ url_for('inicio', tier='profissional', q=q) }}"
-     class="flex-1 text-center pb-2 text-sm font-medium {{ 'text-white border-b-2 border-brand-500' if tier == 'profissional' else 'text-gray-500' }}">
+     class="flex-1 text-center py-2 rounded-full text-sm font-medium {{ 'bg-ink text-white' if tier == 'profissional' else 'text-inksoft' }}">
     Profissionais
   </a>
 </div>
 
 {% if em_andamento %}
-  <div class="mb-5">
-    <p class="text-sm font-semibold text-gray-300 mb-2">Seus trabalhos em andamento</p>
+  <div class="mb-6">
+    <p class="font-display font-semibold text-sm mb-2">Seus trabalhos em andamento</p>
     <div class="space-y-2">
       {% for bico in em_andamento %}
-        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block bg-surface-card rounded-xl p-3">
-          <div class="flex justify-between items-start">
+        <a href="{{ url_for('chat', bico_id=bico['id'], candidato_id=current_user['id']) }}" class="ticket ticket-{{ bico['tier'] }} flex items-center justify-between p-4 pl-5">
+          <div>
             <p class="font-medium text-sm">{{ bico['title'] }}</p>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-raised text-gray-300">{{ bico['status'] }}</span>
+            <p class="text-xs text-inksoft mt-0.5">{{ bico['contratante_nome'] }}</p>
           </div>
-          <p class="text-xs text-gray-400 mt-1">👤 {{ bico['contratante_nome'] }} · R$ {{ '%.2f' | format(bico['price']) }}</p>
+          <div class="text-right">
+            <p class="font-display font-semibold text-sm">R$ {{ '%.0f' | format(bico['price']) }}</p>
+            <p class="text-[11px] text-inksoft mt-0.5">{{ bico['status'] }}</p>
+          </div>
         </a>
       {% endfor %}
     </div>
   </div>
 {% endif %}
 
-<p class="text-sm font-semibold text-gray-300 mb-2">Sugeridos pra você</p>
+<p class="font-display font-semibold text-sm mb-2">Sugeridos pra você</p>
 
 {% if not bicos %}
-  <p class="text-gray-500 text-sm">Nenhum bico encontrado por aqui.</p>
+  <p class="text-inksoft text-sm">Nenhum bico encontrado por aqui.</p>
 {% endif %}
 
 <div class="space-y-3">
   {% for bico in bicos %}
-    <div class="bg-surface-card rounded-xl p-4">
-      <div class="flex justify-between items-start">
-        <h2 class="font-semibold text-sm">{{ bico['title'] }}</h2>
-        <span class="text-[10px] px-2 py-0.5 rounded-full {{ 'bg-brand-900 text-brand-300' if bico['tier'] == 'profissional' else 'bg-surface-raised text-gray-300' }}">
+    <div class="ticket ticket-{{ bico['tier'] }} p-4 pl-5">
+      <div class="flex justify-between items-start gap-2">
+        <h2 class="font-medium text-sm">{{ bico['title'] }}</h2>
+        <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full {{ 'bg-accent-tint text-accent-dark' if bico['tier'] == 'profissional' else 'bg-paper text-inksoft' }}">
           {{ bico['category'] }}
         </span>
       </div>
-      <p class="text-sm text-gray-400 mt-1">{{ bico['description'] }}</p>
-      <p class="text-xs text-gray-500 mt-2">
-        📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
-        · 👤 {{ bico['contratante_nome'] }}
-      </p>
+      <p class="text-sm text-inksoft mt-1">{{ bico['description'] }}</p>
+      <div class="flex items-center gap-1.5 text-xs text-inksoft mt-2">
+        {{ icon('pin', 'w-3.5 h-3.5 shrink-0') }}
+        <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
+        <span class="text-line">/</span>
+        <span>{{ bico['contratante_nome'] }}</span>
+      </div>
       {% if bico['needs_materials'] %}
-        <p class="text-xs text-amber-500 mt-1">⚠️ Leve seu próprio material: {{ bico['materials_note'] }}</p>
+        <p class="text-xs text-accent-dark mt-1.5">Leve seu próprio material: {{ bico['materials_note'] }}</p>
       {% endif %}
-      <div class="flex justify-between items-center mt-3">
-        <span class="font-bold text-brand-500">R$ {{ '%.2f' | format(bico['price']) }}</span>
+      <div class="flex justify-between items-center mt-3 pt-3 border-t border-line">
+        <span class="font-display font-semibold text-accent">R$ {{ '%.0f' | format(bico['price']) }}</span>
         {% set status = candidatadas.get(bico['id']) %}
         {% if not current_user['is_prestador'] %}
-          <a href="{{ url_for('perfil') }}" class="text-xs text-gray-400 underline">Vire prestador pra se candidatar</a>
+          <a href="{{ url_for('perfil') }}" class="text-xs text-inksoft underline">Vire prestador pra se candidatar</a>
         {% elif status %}
-          <span class="text-sm text-gray-400">
-            {{ 'Candidatura enviada' if status == 'pendente' else status }}
-          </span>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-inksoft">{{ 'Candidatura enviada' if status == 'pendente' else status }}</span>
+            <a href="{{ url_for('chat', bico_id=bico['id'], candidato_id=current_user['id']) }}" class="text-xs text-accent font-medium underline">Conversar</a>
+          </div>
         {% else %}
           <form method="post" action="{{ url_for('candidatar', bico_id=bico['id']) }}">
-            <button type="submit" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-4 py-1.5">
+            <button type="submit" class="btn-press bg-ink text-white text-sm font-medium rounded-full px-4 py-1.5">
               Candidatar
             </button>
           </form>

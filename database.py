@@ -78,6 +78,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS mensagens (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             bico_id INTEGER NOT NULL REFERENCES bicos(id) ON DELETE CASCADE,
+            candidato_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             text TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))

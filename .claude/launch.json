@@ -3,7 +3,8 @@
   "configurations": [
     {
       "name": "do-bico",
-      "url": "http://localhost:5001",
+      "runtimeExecutable": "venv/bin/python3",
+      "runtimeArgs": ["app.py"],
       "port": 5001
     }
   ]

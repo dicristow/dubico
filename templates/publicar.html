@@ -1,98 +1,115 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Publicar · DuBico{% endblock %}
 {% block content %}
 <div class="flex justify-between items-center mb-4">
-  <h1 class="text-2xl font-bold">Suas publicações</h1>
+  <h1 class="font-display font-semibold text-xl">Suas publicações</h1>
   {% if current_user['is_contratante'] %}
-    <a href="{{ url_for('novo_bico') }}" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-3 py-1.5">+ Novo</a>
+    <a href="{{ url_for('novo_bico') }}" class="btn-press flex items-center gap-1.5 bg-ink text-white text-sm font-medium rounded-full pl-3 pr-4 py-1.5">
+      {{ icon('plus', 'w-4 h-4') }}Novo
+    </a>
   {% endif %}
 </div>
 
 {% if not current_user['is_contratante'] %}
-  <div class="bg-surface-card rounded-xl p-4 text-center">
-    <p class="text-sm text-gray-300 mb-3">Você ainda não ativou o papel de contratante.</p>
+  <div class="ticket p-5 text-center">
+    <p class="text-sm text-inksoft mb-3">Você ainda não ativou o papel de contratante.</p>
     <form method="post" action="{{ url_for('ativar_papel') }}">
       <input type="hidden" name="papel" value="contratante" />
-      <button type="submit" class="bg-brand-600 text-white text-sm font-medium rounded-lg px-4 py-2">
+      <button type="submit" class="btn-press bg-ink text-white text-sm font-medium rounded-full px-4 py-2">
         Quero publicar bicos
       </button>
     </form>
   </div>
 {% elif not bicos %}
-  <p class="text-gray-500 text-sm">Você ainda não publicou nenhum bico.</p>
+  <p class="text-inksoft text-sm">Você ainda não publicou nenhum bico.</p>
 {% endif %}
 
 <div class="space-y-3">
   {% for bico in bicos %}
-    <div class="bg-surface-card rounded-xl p-4">
-      <div class="flex justify-between items-start">
-        <h2 class="font-semibold text-sm">{{ bico['title'] }}</h2>
-        <span class="text-[10px] px-2 py-0.5 rounded-full bg-surface-raised text-gray-300">{{ bico['status'] }}</span>
+    <div class="ticket ticket-{{ bico['tier'] }} p-4 pl-5">
+      <div class="flex justify-between items-start gap-2">
+        <h2 class="font-medium text-sm">{{ bico['title'] }}</h2>
+        <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-paper text-inksoft">{{ bico['status'] }}</span>
       </div>
-      <p class="text-sm text-gray-400 mt-1">{{ bico['description'] }}</p>
-      <p class="text-xs text-gray-500 mt-1">
-        📍 <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
-      </p>
-      <p class="font-bold text-brand-500 mt-2">R$ {{ '%.2f' | format(bico['price']) }}</p>
+      <p class="text-sm text-inksoft mt-1">{{ bico['description'] }}</p>
+      <div class="flex items-center gap-1.5 text-xs text-inksoft mt-2">
+        {{ icon('pin', 'w-3.5 h-3.5 shrink-0') }}
+        <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
+      </div>
+      <p class="font-display font-semibold text-accent mt-2">R$ {{ '%.0f' | format(bico['price']) }}</p>
 
       {% if bico['status'] == 'aberto' %}
-        <div class="mt-3 border-t border-surface-border pt-2">
-          <p class="text-sm font-medium mb-1">Candidatos:</p>
+        <div class="mt-3 pt-3 border-t border-line">
+          <p class="text-xs font-medium text-inksoft mb-2">Candidatos</p>
           {% set candidatos = candidaturas_por_bico.get(bico['id'], []) %}
           {% if not candidatos %}
-            <p class="text-sm text-gray-500">Nenhuma candidatura ainda.</p>
+            <p class="text-sm text-inksoft">Nenhuma candidatura ainda.</p>
           {% endif %}
           {% for cand in candidatos %}
-            <div class="flex justify-between items-center text-sm py-1">
-              <span>
-                {{ cand['name'] }} {{ '✅' if cand['is_professional'] else '' }}
-                {% if cand['avg_rating'] %}<span class="text-amber-500">· {{ cand['avg_rating'] }}★</span>{% endif %}
-              </span>
+            <div class="flex items-center justify-between py-2 {{ 'border-t border-line' if not loop.first else '' }}">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-medium">{{ cand['name'] }}</span>
+                  {% if cand['is_professional'] %}{{ icon('check-circle', 'w-3.5 h-3.5 text-good') }}{% endif %}
+                </div>
+                <div class="flex items-center gap-2 mt-1">
+                  {% if cand['avg_rating'] %}
+                    <span class="flex items-center gap-0.5 text-xs text-gold">{{ icon('star', 'w-3 h-3') }}{{ cand['avg_rating'] }}</span>
+                  {% endif %}
+                  <a href="{{ url_for('ver_perfil', user_id=cand['prestador_id']) }}" class="text-xs text-inksoft underline">Ver perfil</a>
+                  <a href="{{ url_for('chat', bico_id=bico['id'], candidato_id=cand['prestador_id']) }}" class="text-xs text-accent underline">Conversar</a>
+                </div>
+              </div>
               {% if cand['status'] == 'pendente' %}
                 <form method="post" action="{{ url_for('aceitar_candidato', bico_id=bico['id'], prestador_id=cand['prestador_id']) }}">
-                  <button type="submit" class="text-xs bg-green-600 text-white rounded-lg px-3 py-1">Aceitar</button>
+                  <button type="submit" class="btn-press text-xs bg-good text-white rounded-full px-3 py-1.5">Aceitar</button>
                 </form>
               {% else %}
-                <span class="text-xs text-gray-500">{{ cand['status'] }}</span>
+                <span class="text-xs text-inksoft">{{ cand['status'] }}</span>
               {% endif %}
             </div>
           {% endfor %}
         </div>
       {% elif bico['status'] == 'em_andamento' %}
-        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-surface-raised text-brand-400 text-sm font-medium rounded-lg py-2">
-          💬 Conversar
-        </a>
-        <form method="post" action="{{ url_for('concluir_bico', bico_id=bico['id']) }}" class="mt-2">
-          <button type="submit" class="w-full bg-brand-600 text-white text-sm font-medium rounded-lg py-2">
-            Marcar como concluído
-          </button>
-        </form>
+        <div class="flex gap-2 mt-3">
+          <a href="{{ url_for('chat', bico_id=bico['id'], candidato_id=bico['prestador_id']) }}" class="flex-1 text-center bg-paper text-ink text-sm font-medium rounded-full py-2">
+            Conversar
+          </a>
+          <form method="post" action="{{ url_for('concluir_bico', bico_id=bico['id']) }}" class="flex-1">
+            <button type="submit" class="btn-press w-full bg-ink text-white text-sm font-medium rounded-full py-2">
+              Concluir
+            </button>
+          </form>
+        </div>
       {% elif bico['status'] == 'concluido' %}
-        <a href="{{ url_for('chat', bico_id=bico['id']) }}" class="block text-center mt-3 bg-surface-raised text-brand-400 text-sm font-medium rounded-lg py-2">
-          💬 Conversar
-        </a>
-        <form method="post" action="{{ url_for('pagar_bico', bico_id=bico['id']) }}" class="mt-2">
-          <button type="submit" class="w-full bg-green-600 text-white text-sm font-medium rounded-lg py-2">
-            💳 Simular pagamento
-          </button>
-        </form>
+        <div class="flex gap-2 mt-3">
+          <a href="{{ url_for('chat', bico_id=bico['id'], candidato_id=bico['prestador_id']) }}" class="flex-1 text-center bg-paper text-ink text-sm font-medium rounded-full py-2">
+            Conversar
+          </a>
+          <form method="post" action="{{ url_for('pagar_bico', bico_id=bico['id']) }}" class="flex-1">
+            <button type="submit" class="btn-press w-full bg-good text-white text-sm font-medium rounded-full py-2">
+              Pagar
+            </button>
+          </form>
+        </div>
       {% elif bico['status'] == 'pago' %}
-        <p class="text-sm text-green-500 font-medium mt-3">✅ Pago</p>
+        <p class="flex items-center gap-1.5 text-sm text-good font-medium mt-3">{{ icon('check-circle', 'w-4 h-4') }}Pago</p>
         {% if bico['id'] not in avaliadas %}
-          <form method="post" action="{{ url_for('avaliar_bico', bico_id=bico['id']) }}" class="mt-2 bg-surface-raised rounded-lg p-3 space-y-2">
-            <p class="text-sm font-medium">Avalie o prestador:</p>
-            <select name="rating" required class="w-full bg-black border border-surface-border rounded-lg px-2 py-1 text-sm">
-              <option value="5">5★ - Excelente</option>
-              <option value="4">4★ - Muito bom</option>
-              <option value="3">3★ - Bom</option>
-              <option value="2">2★ - Regular</option>
-              <option value="1">1★ - Ruim</option>
+          <form method="post" action="{{ url_for('avaliar_bico', bico_id=bico['id']) }}" class="mt-2 bg-paper rounded-xl p-3 space-y-2">
+            <p class="text-sm font-medium">Avalie o prestador</p>
+            <select name="rating" required class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-sm">
+              <option value="5">5 — Excelente</option>
+              <option value="4">4 — Muito bom</option>
+              <option value="3">3 — Bom</option>
+              <option value="2">2 — Regular</option>
+              <option value="1">1 — Ruim</option>
             </select>
-            <textarea name="comment" rows="2" placeholder="Comentário (opcional)" class="w-full bg-black border border-surface-border rounded-lg px-2 py-1 text-sm"></textarea>
-            <button type="submit" class="w-full bg-brand-600 text-white text-sm font-medium rounded-lg py-1.5">Enviar avaliação</button>
+            <textarea name="comment" rows="2" placeholder="Comentário (opcional)" class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-sm"></textarea>
+            <button type="submit" class="btn-press w-full bg-ink text-white text-sm font-medium rounded-full py-2">Enviar avaliação</button>
           </form>
         {% else %}
-          <p class="text-xs text-gray-500 mt-1">Você já avaliou esse prestador.</p>
+          <p class="text-xs text-inksoft mt-1">Você já avaliou esse prestador.</p>
         {% endif %}
       {% endif %}
     </div>

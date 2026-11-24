@@ -1,6 +1,6 @@
 # DuBico
 
-App mobile-first (estilo Uber, tema escuro) para achar e publicar bicos (trabalhos temporários), com duas camadas:
+App mobile-first para achar e publicar bicos (trabalhos temporários), com duas camadas:
 - **Bicos**: limpeza, jardinagem, pintura, mudança, etc.
 - **Profissionais**: eletricista, encanador, etc. — exige comprovação (foto/recomendação).
 
@@ -28,7 +28,7 @@ pip install -r requirements.txt
 
 - `app.py` — rotas e lógica (Flask)
 - `database.py` — schema do banco (SQLite) e categorias
-- `templates/` — páginas HTML (Jinja2 + Tailwind via CDN, tema escuro)
+- `templates/` — páginas HTML (Jinja2 + Tailwind via CDN); `_icons.html` tem os ícones reutilizáveis (macro `icon(nome, classe)`)
 - `static/uploads/` — fotos de comprovação profissional
 - `dobico.db` — banco de dados (criado automaticamente no primeiro `python3 app.py`, não precisa versionar)
 
@@ -36,7 +36,7 @@ pip install -r requirements.txt
 
 1. **Início** — busca + abas "Bicos" / "Profissionais" + seus trabalhos em andamento (se for prestador) + feed de sugestões
 2. **Publicar** — suas publicações como contratante (candidatos, aceitar, concluir, pagar, avaliar) + botão para criar um novo bico
-3. **Chat** — lista de conversas com quem você está trabalhando, uma por bico aceito
+3. **Chat** — lista de conversas, uma por candidatura (já disponível antes do aceite, não só depois)
 4. **Perfil** — dados da conta, ativar papel de prestador/contratante, virar profissional, editar informações, sair
 
 ## Fluxo implementado
@@ -44,8 +44,8 @@ pip install -r requirements.txt
 1. Cadastro marcando **contratante**, **prestador**, ou os dois; prestador pode marcar que é profissional e anexar prova (categoria + descrição + foto). Quem só ativou um papel pode ativar o outro depois, pelo Perfil
 2. Contratante publica um bico: título, descrição, categoria (informal/profissional), local, preço, e se precisa que o prestador leve material próprio
 3. Prestador busca/filtra na aba Início e se candidata
-4. Contratante vê os candidatos de cada bico (com a nota média de cada um) na aba Publicar e aceita um
-5. Contratante e prestador combinam os detalhes pelo **chat**
+4. Contratante vê os candidatos de cada bico (com nota média, selo de profissional) na aba Publicar; antes de aceitar, pode **ver o perfil público** do candidato (avaliações, comprovação profissional) e **conversar** com ele pelo chat
+5. Contratante aceita um candidato e os dois continuam combinando os detalhes pelo chat
 6. Contratante marca o bico como concluído
 7. Contratante "paga" (pagamento simulado — sem gateway real)
 8. Contratante avalia o prestador (1-5 estrelas + comentário)
