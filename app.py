@@ -311,6 +311,10 @@ def candidatar(bico_id):
         db.close()
         flash("Esse bico não está mais disponível.")
         return redirect(url_for("inicio"))
+    if bico["contratante_id"] == session["user_id"]:
+        db.close()
+        flash("Você não pode se candidatar ao próprio bico.")
+        return redirect(url_for("inicio"))
 
     try:
         db.execute(
@@ -336,7 +340,10 @@ def candidatar(bico_id):
 @contratante_required
 def aceitar_candidato(bico_id, prestador_id):
     db = get_db()
-    bico = db.execute("SELECT * FROM bicos WHERE id = ? AND contratante_id = ?", (bico_id, session["user_id"])).fetchone()
+    bico = db.execute(
+        "SELECT * FROM bicos WHERE id = ? AND contratante_id = ? AND status = 'aberto'",
+        (bico_id, session["user_id"]),
+    ).fetchone()
     if bico is None:
         db.close()
         abort(404)
@@ -675,6 +682,14 @@ def tornar_profissional():
         photo_path = filename
 
     db = get_db()
+    existing = db.execute(
+        "SELECT id FROM professional_proofs WHERE user_id = ?", (session["user_id"],)
+    ).fetchone()
+    if existing is not None:
+        db.close()
+        flash("Você já enviou uma comprovação profissional.")
+        return redirect(url_for("perfil"))
+
     db.execute("UPDATE users SET is_professional = 1 WHERE id = ?", (session["user_id"],))
     db.execute(
         "INSERT INTO professional_proofs (user_id, category, description, photo_path) VALUES (?, ?, ?, ?)",

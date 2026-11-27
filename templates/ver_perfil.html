@@ -12,7 +12,7 @@
     <div>
       <p class="font-medium flex items-center gap-1.5">
         {{ prestador['name'] }}
-        {% if prestador['is_professional'] %}{{ icon('check-circle', 'w-4 h-4 text-good') }}{% endif %}
+        {% if prestador['is_professional'] %}{{ icon('check-circle', 'w-4 h-4 text-teal') }}{% endif %}
       </p>
       {% if rating_info and rating_info['total'] %}
         <p class="flex items-center gap-1 text-sm text-gold mt-0.5">

@@ -17,14 +17,15 @@
             body: ['"Work Sans"', 'sans-serif'],
           },
           colors: {
-            paper: '#F6F3EC',
+            paper: '#F5F4EF',
             surface: '#FFFFFF',
-            ink: '#211E1A',
-            inksoft: '#766F62',
-            line: '#E7E1D2',
-            accent: { DEFAULT: '#E35B23', dark: '#B5440F', tint: '#FCE9DB' },
+            ink: '#20222C',
+            inksoft: '#6D7180',
+            line: '#E3E2DC',
+            accent: { DEFAULT: '#E2572B', dark: '#A8381A', tint: '#FBE4D8' },
+            teal: { DEFAULT: '#2E8BA0', dark: '#1F6676', tint: '#DCEFF2' },
             good: '#1E7A4A',
-            gold: '#C2850F',
+            gold: '#D9A91B',
           }
         }
       }
@@ -33,10 +34,10 @@
   <style>
     body { font-family: 'Work Sans', sans-serif; }
     .font-display { font-family: 'Space Grotesk', sans-serif; }
-    .ticket { position: relative; border: 1px solid #E7E1D2; border-radius: 1rem; background: #FFFFFF; overflow: hidden; }
+    .ticket { position: relative; border: 1px solid #E3E2DC; border-radius: 1rem; background: #FFFFFF; overflow: hidden; }
     .ticket::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
-    .ticket-informal::before { background: #211E1A; }
-    .ticket-profissional::before { background: #E35B23; }
+    .ticket-informal::before { background: #20222C; }
+    .ticket-profissional::before { background: #2E8BA0; }
     .btn-press { transition: transform .12s ease, background-color .12s ease; }
     .btn-press:active { transform: scale(0.96); }
   </style>
