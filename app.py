@@ -9,9 +9,11 @@ from werkzeug.utils import secure_filename
 from database import get_db, init_db, CATEGORIAS, notificar
 
 app = Flask(__name__)
-app.secret_key = "dev-secret-troque-isso-em-producao"
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-troque-isso-em-producao")
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+init_db()
 
 
 def allowed_file(filename):
@@ -875,5 +877,4 @@ def tornar_profissional():
 
 
 if __name__ == "__main__":
-    init_db()
     app.run(host="0.0.0.0", debug=True, port=5001, use_reloader=False)
