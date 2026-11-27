@@ -29,7 +29,7 @@
   <div class="ticket p-5 mt-3">
     <p class="font-display font-semibold text-sm mb-2">Comprovação profissional</p>
     <p class="text-sm"><span class="font-medium">{{ proof['category'] }}</span></p>
-    {% if proof['description'] %}<p class="text-sm text-inksoft mt-1">{{ proof['description'] }}</p>{% endif %}
+    {% if proof['description'] %}<p class="text-sm text-body mt-1">{{ proof['description'] }}</p>{% endif %}
     {% if proof['photo_path'] %}
       <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
     {% endif %}
@@ -46,7 +46,7 @@
             <p class="text-xs text-inksoft">{{ a['title'] }}</p>
             <p class="flex items-center gap-1 text-sm font-medium text-gold">{{ icon('star', 'w-3.5 h-3.5') }}{{ a['rating'] }}</p>
           </div>
-          {% if a['comment'] %}<p class="text-sm mt-1">{{ a['comment'] }}</p>{% endif %}
+          {% if a['comment'] %}<p class="text-sm text-body mt-1">{{ a['comment'] }}</p>{% endif %}
         </div>
       {% endfor %}
     </div>

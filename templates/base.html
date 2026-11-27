@@ -19,13 +19,14 @@
           colors: {
             paper: '#F5F4EF',
             surface: '#FFFFFF',
-            ink: '#20222C',
-            inksoft: '#6D7180',
-            line: '#E3E2DC',
-            accent: { DEFAULT: '#E2572B', dark: '#A8381A', tint: '#FBE4D8' },
+            ink: '#4A3525',
+            body: '#2D2926',
+            inksoft: '#8A7D6B',
+            line: '#E7E0D2',
+            accent: { DEFAULT: '#D96B27', dark: '#A6511C', tint: '#F5DFC9' },
             teal: { DEFAULT: '#2E8BA0', dark: '#1F6676', tint: '#DCEFF2' },
             good: '#1E7A4A',
-            gold: '#D9A91B',
+            gold: '#C2860F',
           }
         }
       }
@@ -34,9 +35,9 @@
   <style>
     body { font-family: 'Work Sans', sans-serif; }
     .font-display { font-family: 'Space Grotesk', sans-serif; }
-    .ticket { position: relative; border: 1px solid #E3E2DC; border-radius: 1rem; background: #FFFFFF; overflow: hidden; }
+    .ticket { position: relative; border: 1px solid #E7E0D2; border-radius: 1rem; background: #FFFFFF; overflow: hidden; }
     .ticket::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
-    .ticket-informal::before { background: #20222C; }
+    .ticket-informal::before { background: #4A3525; }
     .ticket-profissional::before { background: #2E8BA0; }
     .btn-press { transition: transform .12s ease, background-color .12s ease; }
     .btn-press:active { transform: scale(0.96); }
@@ -45,7 +46,10 @@
 <body class="bg-paper text-ink min-h-screen flex flex-col">
 
   <header class="bg-paper px-4 pt-4 pb-3 flex items-center justify-between">
-    <a href="{{ url_for('index') }}" class="font-display font-bold text-xl tracking-tight">DuBico</a>
+    <a href="{{ url_for('index') }}" class="flex items-center gap-1.5">
+      <img src="{{ url_for('static', filename='img/tucano-mark.png') }}" alt="" class="h-8 w-auto -ml-1" />
+      <span class="font-display font-bold text-xl tracking-tight">DuBico</span>
+    </a>
     {% if current_user %}
       <a href="{{ url_for('notificacoes') }}" class="relative w-9 h-9 rounded-full bg-surface border border-line flex items-center justify-center">
         {% from "_icons.html" import icon %}

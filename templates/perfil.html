@@ -31,7 +31,7 @@
       {% else %}
         <form method="post" action="{{ url_for('ativar_papel') }}">
           <input type="hidden" name="papel" value="contratante" />
-          <button type="submit" class="btn-press text-xs bg-ink text-white rounded-full px-3 py-1.5">Ativar</button>
+          <button type="submit" class="btn-press text-xs bg-accent text-white rounded-full px-3 py-1.5">Ativar</button>
         </form>
       {% endif %}
     </div>
@@ -43,7 +43,7 @@
       {% else %}
         <form method="post" action="{{ url_for('ativar_papel') }}">
           <input type="hidden" name="papel" value="prestador" />
-          <button type="submit" class="btn-press text-xs bg-ink text-white rounded-full px-3 py-1.5">Ativar</button>
+          <button type="submit" class="btn-press text-xs bg-accent text-white rounded-full px-3 py-1.5">Ativar</button>
         </form>
       {% endif %}
     </div>
@@ -55,7 +55,7 @@
     <div class="ticket p-4 mt-4">
       <h2 class="font-display font-semibold text-sm mb-2">Comprovação profissional</h2>
       <p class="text-sm font-medium">{{ proof['category'] }}</p>
-      <p class="text-sm text-inksoft mt-1">{{ proof['description'] }}</p>
+      <p class="text-sm text-body mt-1">{{ proof['description'] }}</p>
       {% if proof['photo_path'] %}
         <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
       {% endif %}
@@ -72,7 +72,7 @@
         </select>
         <textarea name="proof_description" rows="2" placeholder="Experiência / recomendações" class="w-full bg-paper border border-line rounded-lg px-3 py-2 text-sm"></textarea>
         <input type="file" name="proof_photo" accept="image/*" class="w-full text-sm" />
-        <button type="submit" class="btn-press w-full bg-ink text-white text-sm font-medium rounded-full py-2">Enviar comprovação</button>
+        <button type="submit" class="btn-press w-full bg-accent text-white text-sm font-medium rounded-full py-2">Enviar comprovação</button>
       </form>
     </div>
   {% endif %}
@@ -102,7 +102,7 @@
               <p class="text-xs text-inksoft">{{ a['title'] }}</p>
               <p class="flex items-center gap-1 text-sm font-medium text-gold">{{ icon('star', 'w-3.5 h-3.5') }}{{ a['rating'] }}</p>
             </div>
-            {% if a['comment'] %}<p class="text-sm mt-1">{{ a['comment'] }}</p>{% endif %}
+            {% if a['comment'] %}<p class="text-sm text-body mt-1">{{ a['comment'] }}</p>{% endif %}
           </div>
         {% endfor %}
       </div>

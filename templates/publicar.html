@@ -5,7 +5,7 @@
 <div class="flex justify-between items-center mb-4">
   <h1 class="font-display font-semibold text-xl">Suas publicações</h1>
   {% if current_user['is_contratante'] %}
-    <a href="{{ url_for('novo_bico') }}" class="btn-press flex items-center gap-1.5 bg-ink text-white text-sm font-medium rounded-full pl-3 pr-4 py-1.5">
+    <a href="{{ url_for('novo_bico') }}" class="btn-press flex items-center gap-1.5 bg-accent text-white text-sm font-medium rounded-full pl-3 pr-4 py-1.5">
       {{ icon('plus', 'w-4 h-4') }}Novo
     </a>
   {% endif %}
@@ -16,7 +16,7 @@
     <p class="text-sm text-inksoft mb-3">Você ainda não ativou o papel de contratante.</p>
     <form method="post" action="{{ url_for('ativar_papel') }}">
       <input type="hidden" name="papel" value="contratante" />
-      <button type="submit" class="btn-press bg-ink text-white text-sm font-medium rounded-full px-4 py-2">
+      <button type="submit" class="btn-press bg-accent text-white text-sm font-medium rounded-full px-4 py-2">
         Quero publicar bicos
       </button>
     </form>
@@ -32,7 +32,7 @@
         <h2 class="font-medium text-sm">{{ bico['title'] }}</h2>
         <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-paper text-inksoft">{{ bico['status'] }}</span>
       </div>
-      <p class="text-sm text-inksoft mt-1">{{ bico['description'] }}</p>
+      <p class="text-sm text-body mt-1">{{ bico['description'] }}</p>
       <div class="flex items-center gap-1.5 text-xs text-inksoft mt-2">
         {{ icon('pin', 'w-3.5 h-3.5 shrink-0') }}
         <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
@@ -77,7 +77,7 @@
             Conversar
           </a>
           <form method="post" action="{{ url_for('concluir_bico', bico_id=bico['id']) }}" class="flex-1">
-            <button type="submit" class="btn-press w-full bg-ink text-white text-sm font-medium rounded-full py-2">
+            <button type="submit" class="btn-press w-full bg-accent text-white text-sm font-medium rounded-full py-2">
               Concluir
             </button>
           </form>
@@ -106,7 +106,7 @@
               <option value="1">1 — Ruim</option>
             </select>
             <textarea name="comment" rows="2" placeholder="Comentário (opcional)" class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-sm"></textarea>
-            <button type="submit" class="btn-press w-full bg-ink text-white text-sm font-medium rounded-full py-2">Enviar avaliação</button>
+            <button type="submit" class="btn-press w-full bg-accent text-white text-sm font-medium rounded-full py-2">Enviar avaliação</button>
           </form>
         {% else %}
           <p class="text-xs text-inksoft mt-1">Você já avaliou esse prestador.</p>

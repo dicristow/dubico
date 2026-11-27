@@ -14,11 +14,11 @@
 
 <div class="flex bg-surface border border-line rounded-full p-1 mb-5">
   <a href="{{ url_for('inicio', tier='informal', q=q) }}"
-     class="flex-1 text-center py-2 rounded-full text-sm font-medium {{ 'bg-ink text-white' if tier == 'informal' else 'text-inksoft' }}">
+     class="flex-1 text-center py-2 rounded-full text-sm font-medium {{ 'bg-accent text-white' if tier == 'informal' else 'text-inksoft' }}">
     Bicos
   </a>
   <a href="{{ url_for('inicio', tier='profissional', q=q) }}"
-     class="flex-1 text-center py-2 rounded-full text-sm font-medium {{ 'bg-ink text-white' if tier == 'profissional' else 'text-inksoft' }}">
+     class="flex-1 text-center py-2 rounded-full text-sm font-medium {{ 'bg-accent text-white' if tier == 'profissional' else 'text-inksoft' }}">
     Profissionais
   </a>
 </div>
@@ -58,7 +58,7 @@
           {{ bico['category'] }}
         </span>
       </div>
-      <p class="text-sm text-inksoft mt-1">{{ bico['description'] }}</p>
+      <p class="text-sm text-body mt-1">{{ bico['description'] }}</p>
       <div class="flex items-center gap-1.5 text-xs text-inksoft mt-2">
         {{ icon('pin', 'w-3.5 h-3.5 shrink-0') }}
         <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
@@ -80,7 +80,7 @@
           </div>
         {% else %}
           <form method="post" action="{{ url_for('candidatar', bico_id=bico['id']) }}">
-            <button type="submit" class="btn-press bg-ink text-white text-sm font-medium rounded-full px-4 py-1.5">
+            <button type="submit" class="btn-press bg-accent text-white text-sm font-medium rounded-full px-4 py-1.5">
               Candidatar
             </button>
           </form>
