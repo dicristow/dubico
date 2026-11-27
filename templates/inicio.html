@@ -65,6 +65,9 @@
         <span class="text-line">/</span>
         <span>{{ bico['contratante_nome'] }}</span>
       </div>
+      {% if bico['prazo'] %}
+        <p class="text-xs text-inksoft mt-1.5">Prazo: {{ bico['prazo'].split('-')[2] }}/{{ bico['prazo'].split('-')[1] }}/{{ bico['prazo'].split('-')[0] }}</p>
+      {% endif %}
       {% if bico['needs_materials'] %}
         <p class="text-xs text-accent-dark mt-1.5">Leve seu próprio material: {{ bico['materials_note'] }}</p>
       {% endif %}

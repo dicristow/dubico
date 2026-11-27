@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timedelta
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
@@ -15,6 +16,50 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def pode_editar(bico):
+    if bico["status"] != "aberto":
+        return False
+    criado = datetime.strptime(bico["created_at"], "%Y-%m-%d %H:%M:%S")
+    return datetime.utcnow() - criado <= timedelta(minutes=5)
+
+
+def parse_bico_form():
+    title = request.form["title"].strip()
+    description = request.form["description"].strip()
+    tier = request.form.get("tier", "")
+    category = request.form.get("category", "").strip()
+    location = request.form["location"].strip()
+    needs_materials = 1 if request.form.get("needs_materials") == "on" else 0
+    materials_note = request.form.get("materials_note", "").strip()
+    prazo = request.form.get("prazo", "").strip() or None
+
+    try:
+        price = float(request.form["price"])
+    except ValueError:
+        price = -1
+
+    erro = None
+    if tier not in ("informal", "profissional"):
+        erro = "Escolha o tipo do bico (informal ou profissional)."
+    elif not title or not description or not category or not location:
+        erro = "Preencha todos os campos obrigatórios."
+    elif price <= 0:
+        erro = "O preço precisa ser maior que zero."
+
+    dados = {
+        "title": title,
+        "description": description,
+        "tier": tier,
+        "category": category,
+        "location": location,
+        "price": price,
+        "needs_materials": needs_materials,
+        "materials_note": materials_note,
+        "prazo": prazo,
+    }
+    return dados, erro
 
 
 def login_required(view):
@@ -231,12 +276,15 @@ def publicar():
     bicos = []
     candidaturas_por_bico = {}
     avaliadas = set()
+    editaveis = {}
 
     if user["is_contratante"]:
         db = get_db()
         bicos = db.execute(
             "SELECT * FROM bicos WHERE contratante_id = ? ORDER BY created_at DESC", (user["id"],)
         ).fetchall()
+
+        editaveis = {bico["id"]: pode_editar(bico) for bico in bicos}
 
         for bico in bicos:
             candidatos = db.execute(
@@ -255,7 +303,11 @@ def publicar():
         db.close()
 
     return render_template(
-        "publicar.html", bicos=bicos, candidaturas_por_bico=candidaturas_por_bico, avaliadas=avaliadas
+        "publicar.html",
+        bicos=bicos,
+        candidaturas_por_bico=candidaturas_por_bico,
+        avaliadas=avaliadas,
+        editaveis=editaveis,
     )
 
 
@@ -264,41 +316,102 @@ def publicar():
 @contratante_required
 def novo_bico():
     if request.method == "POST":
-        title = request.form["title"].strip()
-        description = request.form["description"].strip()
-        tier = request.form.get("tier", "")
-        category = request.form.get("category", "").strip()
-        location = request.form["location"].strip()
-        needs_materials = 1 if request.form.get("needs_materials") == "on" else 0
-        materials_note = request.form.get("materials_note", "").strip()
-
-        try:
-            price = float(request.form["price"])
-        except ValueError:
-            price = -1
-
-        if tier not in ("informal", "profissional"):
-            flash("Escolha o tipo do bico (informal ou profissional).")
-            return redirect(url_for("novo_bico"))
-        if not title or not description or not category or not location:
-            flash("Preencha todos os campos obrigatórios.")
-            return redirect(url_for("novo_bico"))
-        if price <= 0:
-            flash("O preço precisa ser maior que zero.")
+        dados, erro = parse_bico_form()
+        if erro:
+            flash(erro)
             return redirect(url_for("novo_bico"))
 
         db = get_db()
         db.execute(
-            """INSERT INTO bicos (contratante_id, title, description, tier, category, location, price, needs_materials, materials_note)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (session["user_id"], title, description, tier, category, location, price, needs_materials, materials_note),
+            """INSERT INTO bicos (contratante_id, title, description, tier, category, location, price, needs_materials, materials_note, prazo)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                session["user_id"],
+                dados["title"],
+                dados["description"],
+                dados["tier"],
+                dados["category"],
+                dados["location"],
+                dados["price"],
+                dados["needs_materials"],
+                dados["materials_note"],
+                dados["prazo"],
+            ),
         )
         db.commit()
         db.close()
         flash("Bico publicado!")
         return redirect(url_for("publicar"))
 
-    return render_template("novo_bico.html", categorias=CATEGORIAS)
+    return render_template("novo_bico.html", categorias=CATEGORIAS, bico=None)
+
+
+@app.route("/bicos/<int:bico_id>/editar", methods=["GET", "POST"])
+@login_required
+@contratante_required
+def editar_bico(bico_id):
+    db = get_db()
+    bico = db.execute(
+        "SELECT * FROM bicos WHERE id = ? AND contratante_id = ?", (bico_id, session["user_id"])
+    ).fetchone()
+    if bico is None:
+        db.close()
+        abort(404)
+    if not pode_editar(bico):
+        db.close()
+        flash("Esse bico não pode mais ser editado (passaram-se mais de 5 minutos da publicação, ou ele já não está aberto).")
+        return redirect(url_for("publicar"))
+
+    if request.method == "GET":
+        db.close()
+        return render_template("novo_bico.html", categorias=CATEGORIAS, bico=bico)
+
+    dados, erro = parse_bico_form()
+    if erro:
+        db.close()
+        flash(erro)
+        return redirect(url_for("editar_bico", bico_id=bico_id))
+
+    db.execute(
+        """UPDATE bicos SET title = ?, description = ?, tier = ?, category = ?, location = ?, price = ?,
+           needs_materials = ?, materials_note = ?, prazo = ? WHERE id = ?""",
+        (
+            dados["title"],
+            dados["description"],
+            dados["tier"],
+            dados["category"],
+            dados["location"],
+            dados["price"],
+            dados["needs_materials"],
+            dados["materials_note"],
+            dados["prazo"],
+            bico_id,
+        ),
+    )
+    db.commit()
+    db.close()
+    flash("Bico atualizado!")
+    return redirect(url_for("publicar"))
+
+
+@app.route("/bicos/<int:bico_id>/excluir", methods=["POST"])
+@login_required
+@contratante_required
+def excluir_bico(bico_id):
+    db = get_db()
+    bico = db.execute(
+        "SELECT * FROM bicos WHERE id = ? AND contratante_id = ? AND status = 'aberto'",
+        (bico_id, session["user_id"]),
+    ).fetchone()
+    if bico is None:
+        db.close()
+        abort(404)
+
+    db.execute("DELETE FROM bicos WHERE id = ?", (bico_id,))
+    db.commit()
+    db.close()
+    flash("Bico excluído.")
+    return redirect(url_for("publicar"))
 
 
 @app.route("/bicos/<int:bico_id>/candidatar", methods=["POST"])
@@ -540,27 +653,42 @@ def chat(bico_id, candidato_id):
 @login_required
 def ver_perfil(user_id):
     db = get_db()
-    prestador = db.execute("SELECT * FROM users WHERE id = ? AND is_prestador = 1", (user_id,)).fetchone()
-    if prestador is None:
+    pessoa = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if pessoa is None:
         db.close()
         abort(404)
 
     proof = None
-    if prestador["is_professional"]:
-        proof = db.execute("SELECT * FROM professional_proofs WHERE user_id = ?", (user_id,)).fetchone()
-
-    rating_info = db.execute(
-        "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE prestador_id = ?",
-        (user_id,),
-    ).fetchone()
-    avaliacoes = db.execute(
-        """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
-           WHERE avaliacoes.prestador_id = ? ORDER BY avaliacoes.created_at DESC""",
-        (user_id,),
-    ).fetchall()
+    rating_info = None
+    avaliacoes = []
+    bicos_feitos = []
+    if pessoa["is_prestador"]:
+        if pessoa["is_professional"]:
+            proof = db.execute("SELECT * FROM professional_proofs WHERE user_id = ?", (user_id,)).fetchone()
+        rating_info = db.execute(
+            "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE prestador_id = ?",
+            (user_id,),
+        ).fetchone()
+        avaliacoes = db.execute(
+            """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
+               WHERE avaliacoes.prestador_id = ? ORDER BY avaliacoes.created_at DESC""",
+            (user_id,),
+        ).fetchall()
+        bicos_feitos = db.execute(
+            "SELECT * FROM bicos WHERE prestador_id = ? AND status = 'pago' ORDER BY created_at DESC",
+            (user_id,),
+        ).fetchall()
     db.close()
+
+    membro_desde = datetime.strptime(pessoa["created_at"], "%Y-%m-%d %H:%M:%S").strftime("%m/%Y")
     return render_template(
-        "ver_perfil.html", prestador=prestador, proof=proof, rating_info=rating_info, avaliacoes=avaliacoes
+        "ver_perfil.html",
+        pessoa=pessoa,
+        proof=proof,
+        rating_info=rating_info,
+        avaliacoes=avaliacoes,
+        bicos_feitos=bicos_feitos,
+        membro_desde=membro_desde,
     )
 
 
@@ -602,6 +730,7 @@ def perfil():
             (user["id"],),
         ).fetchall()
     db.close()
+    membro_desde = datetime.strptime(user["created_at"], "%Y-%m-%d %H:%M:%S").strftime("%m/%Y")
     return render_template(
         "perfil.html",
         user=user,
@@ -610,6 +739,7 @@ def perfil():
         rating_info=rating_info,
         avaliacoes=avaliacoes,
         categorias=CATEGORIAS,
+        membro_desde=membro_desde,
     )
 
 
@@ -620,6 +750,7 @@ def editar_perfil():
         name = request.form["name"].strip()
         email = request.form["email"].strip().lower()
         nova_senha = request.form.get("nova_senha", "").strip()
+        bio = request.form.get("bio", "").strip()
 
         if not name or not email:
             flash("Nome e email são obrigatórios.")
@@ -634,11 +765,13 @@ def editar_perfil():
 
         if nova_senha:
             db.execute(
-                "UPDATE users SET name = ?, email = ?, password_hash = ? WHERE id = ?",
-                (name, email, generate_password_hash(nova_senha), session["user_id"]),
+                "UPDATE users SET name = ?, email = ?, password_hash = ?, bio = ? WHERE id = ?",
+                (name, email, generate_password_hash(nova_senha), bio, session["user_id"]),
             )
         else:
-            db.execute("UPDATE users SET name = ?, email = ? WHERE id = ?", (name, email, session["user_id"]))
+            db.execute(
+                "UPDATE users SET name = ?, email = ?, bio = ? WHERE id = ?", (name, email, bio, session["user_id"])
+            )
         db.commit()
         db.close()
 
@@ -664,6 +797,46 @@ def ativar_papel():
     db.commit()
     db.close()
     flash(f"Agora você também pode usar o DuBico como {papel}!")
+    return redirect(url_for("perfil"))
+
+
+@app.route("/perfil/desativar-papel", methods=["POST"])
+@login_required
+def desativar_papel():
+    papel = request.form.get("papel")
+    if papel not in ("prestador", "contratante"):
+        abort(400)
+
+    user = current_user()
+    if not (user["is_prestador"] and user["is_contratante"]):
+        flash("Você só pode desativar um papel se tiver os dois ativos.")
+        return redirect(url_for("perfil"))
+
+    db = get_db()
+    if papel == "prestador":
+        pendente = db.execute(
+            "SELECT id FROM bicos WHERE prestador_id = ? AND status IN ('em_andamento', 'concluido')",
+            (user["id"],),
+        ).fetchone()
+        if pendente:
+            db.close()
+            flash("Você não pode desativar o papel de prestador porque tem um trabalho em andamento. Finalize-o primeiro.")
+            return redirect(url_for("perfil"))
+        db.execute("UPDATE users SET is_prestador = 0 WHERE id = ?", (user["id"],))
+    else:
+        pendente = db.execute(
+            "SELECT id FROM bicos WHERE contratante_id = ? AND status IN ('aberto', 'em_andamento', 'concluido')",
+            (user["id"],),
+        ).fetchone()
+        if pendente:
+            db.close()
+            flash("Você não pode desativar o papel de contratante porque tem bicos em aberto ou em andamento. Feche-os primeiro.")
+            return redirect(url_for("perfil"))
+        db.execute("UPDATE users SET is_contratante = 0 WHERE id = ?", (user["id"],))
+
+    db.commit()
+    db.close()
+    flash(f"Papel de {papel} desativado.")
     return redirect(url_for("perfil"))
 
 

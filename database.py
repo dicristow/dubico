@@ -28,6 +28,7 @@ def init_db():
             is_prestador INTEGER NOT NULL DEFAULT 0,
             is_contratante INTEGER NOT NULL DEFAULT 0,
             is_professional INTEGER NOT NULL DEFAULT 0,
+            bio TEXT,
             created_at TEXT NOT NULL DEFAULT (datetime('now')),
             CHECK (is_prestador = 1 OR is_contratante = 1)
         );
@@ -51,6 +52,7 @@ def init_db():
             price REAL NOT NULL,
             needs_materials INTEGER NOT NULL DEFAULT 0,
             materials_note TEXT,
+            prazo TEXT,
             status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'em_andamento', 'concluido', 'pago')),
             prestador_id INTEGER REFERENCES users(id),
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -94,8 +96,16 @@ def init_db():
         );
         """
     )
+    _add_column_if_missing(conn, "users", "bio", "TEXT")
+    _add_column_if_missing(conn, "bicos", "prazo", "TEXT")
     conn.commit()
     conn.close()
+
+
+def _add_column_if_missing(conn, table, column, coldef):
+    cols = [row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coldef}")
 
 
 def notificar(db, user_id, text, link=None):

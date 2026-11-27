@@ -1,28 +1,34 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}{{ prestador['name'] }} · DuBico{% endblock %}
+{% block title %}{{ pessoa['name'] }} · DuBico{% endblock %}
 {% block content %}
 <a href="javascript:history.back()" class="flex items-center gap-1.5 text-sm text-inksoft mb-3">{{ icon('arrow-left', 'w-4 h-4') }}Voltar</a>
 
 <div class="ticket p-5">
   <div class="flex items-center gap-3">
-    <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg">
-      {{ prestador['name'][0] | upper }}
+    <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg shrink-0">
+      {{ pessoa['name'][0] | upper }}
     </div>
     <div>
       <p class="font-medium flex items-center gap-1.5">
-        {{ prestador['name'] }}
-        {% if prestador['is_professional'] %}{{ icon('check-circle', 'w-4 h-4 text-teal') }}{% endif %}
+        {{ pessoa['name'] }}
+        {% if pessoa['is_professional'] %}{{ icon('check-circle', 'w-4 h-4 text-teal') }}{% endif %}
       </p>
-      {% if rating_info and rating_info['total'] %}
-        <p class="flex items-center gap-1 text-sm text-gold mt-0.5">
-          {{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }} avaliações)</span>
-        </p>
-      {% else %}
-        <p class="text-sm text-inksoft mt-0.5">Ainda sem avaliações</p>
+      {% if pessoa['is_prestador'] %}
+        {% if rating_info and rating_info['total'] %}
+          <p class="flex items-center gap-1 text-sm text-gold mt-0.5">
+            {{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }} avaliações)</span>
+          </p>
+        {% else %}
+          <p class="text-sm text-inksoft mt-0.5">Ainda sem avaliações</p>
+        {% endif %}
       {% endif %}
+      <p class="text-xs text-inksoft mt-0.5">No DuBico desde {{ membro_desde }}</p>
     </div>
   </div>
+  {% if pessoa['bio'] %}
+    <p class="text-sm text-body mt-3 pt-3 border-t border-line">{{ pessoa['bio'] }}</p>
+  {% endif %}
 </div>
 
 {% if proof %}
@@ -33,6 +39,20 @@
     {% if proof['photo_path'] %}
       <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
     {% endif %}
+  </div>
+{% endif %}
+
+{% if pessoa['is_prestador'] and bicos_feitos %}
+  <div class="mt-4">
+    <p class="font-display font-semibold text-sm mb-2">Serviços já concluídos</p>
+    <div class="space-y-2">
+      {% for bico in bicos_feitos %}
+        <div class="ticket p-3 flex justify-between items-center">
+          <span class="text-sm">{{ bico['title'] }}</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-paper text-inksoft">{{ bico['category'] }}</span>
+        </div>
+      {% endfor %}
+    </div>
   </div>
 {% endif %}
 

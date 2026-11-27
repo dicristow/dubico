@@ -1,32 +1,32 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Publicar bico{% endblock %}
+{% block title %}{{ 'Editar bico' if bico else 'Publicar bico' }}{% endblock %}
 {% block content %}
 <a href="{{ url_for('publicar') }}" class="flex items-center gap-1.5 text-sm text-inksoft mb-2">{{ icon('arrow-left', 'w-4 h-4') }}Publicar</a>
-<h1 class="font-display font-semibold text-2xl mb-4">Publicar um bico</h1>
+<h1 class="font-display font-semibold text-2xl mb-4">{{ 'Editar bico' if bico else 'Publicar um bico' }}</h1>
 
-<form method="post" class="space-y-3.5">
+<form method="post" action="{{ url_for('editar_bico', bico_id=bico['id']) if bico else url_for('novo_bico') }}" class="space-y-3.5">
   <div>
     <label class="block text-sm font-medium mb-1.5">Título</label>
-    <input type="text" name="title" required placeholder="Ex: Pintar sala de estar"
+    <input type="text" name="title" required placeholder="Ex: Pintar sala de estar" value="{{ bico['title'] if bico else '' }}"
       class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
   </div>
 
   <div>
     <label class="block text-sm font-medium mb-1.5">Descrição</label>
     <textarea name="description" rows="3" required placeholder="Descreva o que precisa ser feito"
-      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm"></textarea>
+      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm">{{ bico['description'] if bico else '' }}</textarea>
   </div>
 
   <div>
     <label class="block text-sm font-medium mb-2">Tipo de bico</label>
     <div class="grid grid-cols-2 gap-3">
       <label class="border border-line rounded-xl p-3.5 cursor-pointer flex flex-col items-center text-center gap-1 has-[:checked]:border-ink has-[:checked]:bg-paper">
-        <input type="radio" name="tier" value="informal" required onchange="updateCategorias()" class="sr-only" />
+        <input type="radio" name="tier" value="informal" required onchange="updateCategorias()" class="sr-only" {{ 'checked' if bico and bico['tier'] == 'informal' }} />
         <span class="text-sm font-medium">Informal</span>
       </label>
       <label class="border border-line rounded-xl p-3.5 cursor-pointer flex flex-col items-center text-center gap-1 has-[:checked]:border-ink has-[:checked]:bg-paper">
-        <input type="radio" name="tier" value="profissional" required onchange="updateCategorias()" class="sr-only" />
+        <input type="radio" name="tier" value="profissional" required onchange="updateCategorias()" class="sr-only" {{ 'checked' if bico and bico['tier'] == 'profissional' }} />
         <span class="text-sm font-medium">Profissional</span>
       </label>
     </div>
@@ -35,40 +35,49 @@
   <div>
     <label class="block text-sm font-medium mb-1.5">Categoria</label>
     <select name="category" id="category-select" required class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm">
-      <option value="" disabled selected>Escolha o tipo primeiro</option>
+      <option value="" disabled {{ 'selected' if not bico }}>Escolha o tipo primeiro</option>
     </select>
   </div>
 
   <div>
     <label class="block text-sm font-medium mb-1.5">Local</label>
-    <input type="text" name="location" required placeholder="Ex: Bairro Centro, Rua X"
+    <input type="text" name="location" required placeholder="Ex: Bairro Centro, Rua X" value="{{ bico['location'] if bico else '' }}"
       class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
   </div>
 
   <div>
     <label class="block text-sm font-medium mb-1.5">Preço (R$)</label>
-    <input type="number" name="price" step="0.01" min="0" required
+    <input type="number" name="price" step="0.01" min="0" required value="{{ bico['price'] if bico else '' }}"
       class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
+  </div>
+
+  <div>
+    <label class="block text-sm font-medium mb-1.5">Prazo desejado (opcional)</label>
+    <input type="date" name="prazo" value="{{ bico['prazo'] if bico and bico['prazo'] else '' }}"
+      class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm" />
+    <p class="text-xs text-inksoft mt-1">Até quando você precisa que o serviço seja concluído.</p>
   </div>
 
   <div class="border-t border-line pt-4">
     <label class="flex items-center gap-2.5">
-      <input type="checkbox" name="needs_materials" id="needs_materials" onchange="toggleMaterialsNote()" />
+      <input type="checkbox" name="needs_materials" id="needs_materials" onchange="toggleMaterialsNote()" {{ 'checked' if bico and bico['needs_materials'] }} />
       <span class="text-sm">O prestador precisa levar material/ferramenta própria</span>
     </label>
-    <div id="materials-note" class="hidden mt-2">
+    <div id="materials-note" class="{{ '' if bico and bico['needs_materials'] else 'hidden' }} mt-2">
       <textarea name="materials_note" rows="2" placeholder="Ex: preciso que leve a própria tinta"
-        class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm"></textarea>
+        class="w-full bg-surface border border-line rounded-xl px-4 py-2.5 text-sm">{{ bico['materials_note'] if bico else '' }}</textarea>
     </div>
   </div>
 
   <button type="submit" class="btn-press w-full bg-accent text-white font-medium rounded-full py-3 mt-2">
-    Publicar
+    {{ 'Salvar alterações' if bico else 'Publicar' }}
   </button>
 </form>
 
 <script>
   const categorias = {{ categorias | tojson }};
+  const categoriaAtual = {{ (bico['category'] if bico else '') | tojson }};
+
   function updateCategorias() {
     const tier = document.querySelector('input[name="tier"]:checked')?.value;
     const select = document.getElementById('category-select');
@@ -77,11 +86,15 @@
       const opt = document.createElement('option');
       opt.value = cat;
       opt.textContent = cat;
+      if (cat === categoriaAtual) opt.selected = true;
       select.appendChild(opt);
     });
   }
   function toggleMaterialsNote() {
     document.getElementById('materials-note').classList.toggle('hidden', !document.getElementById('needs_materials').checked);
+  }
+  if (document.querySelector('input[name="tier"]:checked')) {
+    updateCategorias();
   }
 </script>
 {% endblock %}

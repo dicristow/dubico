@@ -37,9 +37,22 @@
         {{ icon('pin', 'w-3.5 h-3.5 shrink-0') }}
         <a href="https://www.google.com/maps/search/?api=1&query={{ bico['location'] | urlencode }}" target="_blank" class="underline">{{ bico['location'] }}</a>
       </div>
-      <p class="font-display font-semibold text-accent mt-2">R$ {{ '%.0f' | format(bico['price']) }}</p>
+      <div class="flex items-center justify-between mt-2">
+        <p class="font-display font-semibold text-accent">R$ {{ '%.0f' | format(bico['price']) }}</p>
+        {% if bico['prazo'] %}
+          <p class="text-xs text-inksoft">Prazo: {{ bico['prazo'].split('-')[2] }}/{{ bico['prazo'].split('-')[1] }}/{{ bico['prazo'].split('-')[0] }}</p>
+        {% endif %}
+      </div>
 
       {% if bico['status'] == 'aberto' %}
+        <div class="flex items-center gap-3 mt-2">
+          {% if editaveis.get(bico['id']) %}
+            <a href="{{ url_for('editar_bico', bico_id=bico['id']) }}" class="text-xs text-accent underline">Editar</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('excluir_bico', bico_id=bico['id']) }}" onsubmit="return confirm('Tem certeza que quer excluir esse bico? Essa ação não pode ser desfeita.');">
+            <button type="submit" class="text-xs text-inksoft underline">Excluir</button>
+          </form>
+        </div>
         <div class="mt-3 pt-3 border-t border-line">
           <p class="text-xs font-medium text-inksoft mb-2">Candidatos</p>
           {% set candidatos = candidaturas_por_bico.get(bico['id'], []) %}

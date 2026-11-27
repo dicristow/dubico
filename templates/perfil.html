@@ -17,8 +17,15 @@
     {% if user['is_prestador'] and rating_info and rating_info['total'] %}
       <p class="flex items-center gap-1 text-sm text-gold mt-0.5">{{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }})</span></p>
     {% endif %}
+    <p class="text-xs text-inksoft mt-0.5">No DuBico desde {{ membro_desde }}</p>
   </div>
 </div>
+
+{% if user['bio'] %}
+  <div class="ticket p-4 mt-3">
+    <p class="text-sm text-body">{{ user['bio'] }}</p>
+  </div>
+{% endif %}
 
 <div class="mt-4">
   <p class="font-display font-semibold text-sm mb-2">Como você usa o DuBico</p>
@@ -27,7 +34,13 @@
       {{ icon('briefcase', 'w-5 h-5 mx-auto mb-1.5') }}
       <p class="text-sm font-medium mb-2">Contratante</p>
       {% if user['is_contratante'] %}
-        <span class="flex items-center justify-center gap-1 text-xs text-good font-medium">{{ icon('check', 'w-3.5 h-3.5') }}Ativo</span>
+        <span class="flex items-center justify-center gap-1 text-xs text-good font-medium mb-1">{{ icon('check', 'w-3.5 h-3.5') }}Ativo</span>
+        {% if user['is_prestador'] %}
+          <form method="post" action="{{ url_for('desativar_papel') }}" onsubmit="return confirm('Desativar o papel de contratante?');">
+            <input type="hidden" name="papel" value="contratante" />
+            <button type="submit" class="text-[11px] text-inksoft underline">Desativar</button>
+          </form>
+        {% endif %}
       {% else %}
         <form method="post" action="{{ url_for('ativar_papel') }}">
           <input type="hidden" name="papel" value="contratante" />
@@ -39,7 +52,13 @@
       {{ icon('wrench', 'w-5 h-5 mx-auto mb-1.5') }}
       <p class="text-sm font-medium mb-2">Prestador</p>
       {% if user['is_prestador'] %}
-        <span class="flex items-center justify-center gap-1 text-xs text-good font-medium">{{ icon('check', 'w-3.5 h-3.5') }}Ativo</span>
+        <span class="flex items-center justify-center gap-1 text-xs text-good font-medium mb-1">{{ icon('check', 'w-3.5 h-3.5') }}Ativo</span>
+        {% if user['is_contratante'] %}
+          <form method="post" action="{{ url_for('desativar_papel') }}" onsubmit="return confirm('Desativar o papel de prestador?');">
+            <input type="hidden" name="papel" value="prestador" />
+            <button type="submit" class="text-[11px] text-inksoft underline">Desativar</button>
+          </form>
+        {% endif %}
       {% else %}
         <form method="post" action="{{ url_for('ativar_papel') }}">
           <input type="hidden" name="papel" value="prestador" />
