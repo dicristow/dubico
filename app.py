@@ -12,8 +12,23 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-troque-isso-em-producao")
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "leocwegner@gmail.com")
 
 init_db()
+
+
+def is_admin(user):
+    return bool(user) and user["email"] == ADMIN_EMAIL
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not is_admin(current_user()):
+            abort(403)
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
 def allowed_file(filename):
@@ -143,7 +158,7 @@ def inject_user():
         ).fetchone()
         db.close()
         unread_count = row["n"]
-    return {"current_user": user, "unread_count": unread_count}
+    return {"current_user": user, "unread_count": unread_count, "is_admin": is_admin(user)}
 
 
 @app.errorhandler(403)
@@ -929,6 +944,62 @@ def tornar_profissional():
     db.close()
     flash("Comprovação profissional enviada!")
     return redirect(url_for("perfil"))
+
+
+@app.route("/admin")
+@login_required
+@admin_required
+def admin():
+    db = get_db()
+    usuarios = db.execute(
+        """SELECT users.*,
+                  (SELECT COUNT(*) FROM bicos WHERE contratante_id = users.id) AS n_bicos,
+                  (SELECT COUNT(*) FROM candidaturas WHERE prestador_id = users.id) AS n_candidaturas
+           FROM users ORDER BY created_at DESC"""
+    ).fetchall()
+    db.close()
+    return render_template("admin.html", usuarios=usuarios)
+
+
+@app.route("/admin/usuarios/<int:user_id>/excluir", methods=["POST"])
+@login_required
+@admin_required
+def admin_excluir_usuario(user_id):
+    if user_id == session["user_id"]:
+        flash("Você não pode excluir a própria conta de administrador por aqui.")
+        return redirect(url_for("admin"))
+
+    db = get_db()
+    alvo = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if alvo is None:
+        db.close()
+        abort(404)
+
+    arquivos = []
+    for row in db.execute("SELECT fotos FROM bicos WHERE contratante_id = ? AND fotos IS NOT NULL", (user_id,)):
+        arquivos += row["fotos"].split("|")
+    for row in db.execute(
+        "SELECT photo_path FROM professional_proofs WHERE user_id = ? AND photo_path IS NOT NULL", (user_id,)
+    ):
+        arquivos += row["photo_path"].split("|")
+    for row in db.execute(
+        "SELECT foto_path FROM avaliacoes WHERE (autor_id = ? OR alvo_id = ?) AND foto_path IS NOT NULL",
+        (user_id, user_id),
+    ):
+        arquivos.append(row["foto_path"])
+
+    db.execute("UPDATE bicos SET prestador_id = NULL WHERE prestador_id = ?", (user_id,))
+    db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    db.commit()
+    db.close()
+
+    for nome in arquivos:
+        caminho = os.path.join(app.config["UPLOAD_FOLDER"], nome)
+        if os.path.exists(caminho):
+            os.remove(caminho)
+
+    flash(f"Conta de {alvo['name']} excluída.")
+    return redirect(url_for("admin"))
 
 
 if __name__ == "__main__":

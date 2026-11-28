@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Administração · DuBico{% endblock %}
+{% block content %}
+<a href="{{ url_for('perfil') }}" class="flex items-center gap-1.5 text-sm text-inksoft mb-2">{{ icon('arrow-left', 'w-4 h-4') }}Perfil</a>
+<h1 class="font-display font-semibold text-xl mb-1">Administração</h1>
+<p class="text-sm text-inksoft mb-4">{{ usuarios | length }} conta(s) cadastrada(s)</p>
+
+<div class="space-y-3">
+  {% for u in usuarios %}
+    <div class="ticket p-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="font-medium text-sm truncate">{{ u['name'] }}</p>
+          <p class="text-xs text-inksoft truncate">{{ u['email'] }}</p>
+        </div>
+        <div class="flex gap-1 shrink-0">
+          {% if u['is_contratante'] %}<span class="text-[10px] px-2 py-0.5 rounded-full bg-paper text-inksoft">Contratante</span>{% endif %}
+          {% if u['is_prestador'] %}<span class="text-[10px] px-2 py-0.5 rounded-full bg-paper text-inksoft">Prestador</span>{% endif %}
+        </div>
+      </div>
+      <p class="text-xs text-inksoft mt-2">
+        {{ u['n_bicos'] }} bico(s) publicado(s) · {{ u['n_candidaturas'] }} candidatura(s) · desde {{ u['created_at'][:10] }}
+      </p>
+      {% if u['email'] == current_user['email'] %}
+        <p class="text-xs text-inksoft mt-2 italic">Essa é a sua conta de administrador.</p>
+      {% else %}
+        <form method="post" action="{{ url_for('admin_excluir_usuario', user_id=u['id']) }}"
+              onsubmit="return confirm('Excluir permanentemente a conta de {{ u['name'] }}? Isso apaga os bicos, candidaturas, avaliações e mensagens dessa pessoa. Não dá pra desfazer.');" class="mt-2">
+          <button type="submit" class="text-xs text-accent-dark underline">Excluir conta</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

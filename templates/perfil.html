@@ -138,7 +138,13 @@
   </div>
 {% endif %}
 
-<a href="{{ url_for('logout') }}" class="flex items-center justify-center gap-2 text-center mt-6 bg-surface border border-line text-sm font-medium rounded-full py-3">
+{% if is_admin %}
+  <a href="{{ url_for('admin') }}" class="flex items-center justify-center gap-2 text-center mt-6 bg-surface border border-line text-sm font-medium rounded-full py-3">
+    {{ icon('briefcase', 'w-4 h-4') }}Administração
+  </a>
+{% endif %}
+
+<a href="{{ url_for('logout') }}" class="flex items-center justify-center gap-2 text-center mt-3 bg-surface border border-line text-sm font-medium rounded-full py-3">
   {{ icon('logout', 'w-4 h-4') }}Sair da conta
 </a>
 {% endblock %}
