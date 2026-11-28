@@ -36,7 +36,7 @@
       {% if bico['fotos'] %}
         <div class="flex gap-1.5 mt-2">
           {% for foto in bico['fotos'].split('|') %}
-            <img src="{{ url_for('static', filename='uploads/' + foto) }}" class="w-14 h-14 object-cover rounded-lg border border-line" />
+            <img src="{{ url_for('static', filename='uploads/' + foto) }}" onclick="abrirFoto(this.src)" class="w-14 h-14 object-cover rounded-lg border border-line cursor-pointer" />
           {% endfor %}
         </div>
       {% endif %}

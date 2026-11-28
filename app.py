@@ -20,7 +20,13 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-MAX_FOTOS_POR_BICO = 4
+MAX_FOTOS_POR_BICO = 8
+MAX_FOTOS_POR_COMPROVACAO = 6
+
+
+def save_photos(file_storages, prefix, limit):
+    caminhos = [save_photo(f, prefix) for f in file_storages[:limit]]
+    return "|".join(c for c in caminhos if c) or None
 
 
 def save_photo(file_storage, prefix):
@@ -193,13 +199,7 @@ def registrar():
         if is_professional:
             category = request.form.get("proof_category", "").strip()
             description = request.form.get("proof_description", "").strip()
-            photo_path = None
-
-            photo = request.files.get("proof_photo")
-            if photo and photo.filename and allowed_file(photo.filename):
-                filename = secure_filename(f"user{user_id}_{photo.filename}")
-                photo.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
-                photo_path = filename
+            photo_path = save_photos(request.files.getlist("proof_photo"), f"user{user_id}", MAX_FOTOS_POR_COMPROVACAO)
 
             db.execute(
                 "INSERT INTO professional_proofs (user_id, category, description, photo_path) VALUES (?, ?, ?, ?)",
@@ -906,7 +906,9 @@ def desativar_papel():
 def tornar_profissional():
     category = request.form.get("proof_category", "").strip()
     description = request.form.get("proof_description", "").strip()
-    photo_path = save_photo(request.files.get("proof_photo"), f"user{session['user_id']}")
+    photo_path = save_photos(
+        request.files.getlist("proof_photo"), f"user{session['user_id']}", MAX_FOTOS_POR_COMPROVACAO
+    )
 
     db = get_db()
     existing = db.execute(

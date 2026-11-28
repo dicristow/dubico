@@ -35,7 +35,11 @@
     <p class="text-sm"><span class="font-medium">{{ proof['category'] }}</span></p>
     {% if proof['description'] %}<p class="text-sm text-body mt-1">{{ proof['description'] }}</p>{% endif %}
     {% if proof['photo_path'] %}
-      <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
+      <div class="flex gap-2 mt-2 flex-wrap">
+        {% for foto in proof['photo_path'].split('|') %}
+          <img src="{{ url_for('static', filename='uploads/' + foto) }}" onclick="abrirFoto(this.src)" class="w-16 h-16 object-cover rounded-lg border border-line cursor-pointer" />
+        {% endfor %}
+      </div>
     {% endif %}
   </div>
 {% endfor %}
@@ -66,7 +70,7 @@
           </div>
           {% if a['comment'] %}<p class="text-sm text-body mt-1">{{ a['comment'] }}</p>{% endif %}
           {% if a['foto_path'] %}
-            <img src="{{ url_for('static', filename='uploads/' + a['foto_path']) }}" class="mt-2 rounded-lg max-h-40" />
+            <img src="{{ url_for('static', filename='uploads/' + a['foto_path']) }}" onclick="abrirFoto(this.src)" class="mt-2 rounded-lg max-h-40 cursor-pointer" />
           {% endif %}
         </div>
       {% endfor %}

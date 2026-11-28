@@ -93,5 +93,22 @@
   </nav>
   {% endif %}
 
+  <div id="foto-modal" class="hidden fixed inset-0 bg-black/80 z-50 items-center justify-center p-6" onclick="fecharFoto()">
+    <img id="foto-modal-img" src="" class="max-w-full max-h-full rounded-lg" />
+  </div>
+  <script>
+    function abrirFoto(src) {
+      document.getElementById('foto-modal-img').src = src;
+      const modal = document.getElementById('foto-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function fecharFoto() {
+      const modal = document.getElementById('foto-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+
 </body>
 </html>
