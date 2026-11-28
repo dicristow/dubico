@@ -53,6 +53,7 @@ def init_db():
             needs_materials INTEGER NOT NULL DEFAULT 0,
             materials_note TEXT,
             prazo TEXT,
+            fotos TEXT,
             status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'em_andamento', 'concluido', 'pago')),
             prestador_id INTEGER REFERENCES users(id),
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -69,12 +70,14 @@ def init_db():
 
         CREATE TABLE IF NOT EXISTS avaliacoes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bico_id INTEGER NOT NULL UNIQUE REFERENCES bicos(id) ON DELETE CASCADE,
-            prestador_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            contratante_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            bico_id INTEGER NOT NULL REFERENCES bicos(id) ON DELETE CASCADE,
+            autor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            alvo_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
             comment TEXT,
-            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            foto_path TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE (bico_id, autor_id)
         );
 
         CREATE TABLE IF NOT EXISTS mensagens (
@@ -98,6 +101,8 @@ def init_db():
     )
     _add_column_if_missing(conn, "users", "bio", "TEXT")
     _add_column_if_missing(conn, "bicos", "prazo", "TEXT")
+    _add_column_if_missing(conn, "bicos", "fotos", "TEXT")
+    _migrate_avaliacoes(conn)
     conn.commit()
     conn.close()
 
@@ -106,6 +111,34 @@ def _add_column_if_missing(conn, table, column, coldef):
     cols = [row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     if column not in cols:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coldef}")
+
+
+def _migrate_avaliacoes(conn):
+    cols = [row["name"] for row in conn.execute("PRAGMA table_info(avaliacoes)").fetchall()]
+    if "autor_id" in cols:
+        return
+
+    conn.execute(
+        """
+        CREATE TABLE avaliacoes_novo (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bico_id INTEGER NOT NULL REFERENCES bicos(id) ON DELETE CASCADE,
+            autor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            alvo_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            comment TEXT,
+            foto_path TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE (bico_id, autor_id)
+        )
+        """
+    )
+    conn.execute(
+        """INSERT INTO avaliacoes_novo (id, bico_id, autor_id, alvo_id, rating, comment, created_at)
+           SELECT id, bico_id, contratante_id, prestador_id, rating, comment, created_at FROM avaliacoes"""
+    )
+    conn.execute("DROP TABLE avaliacoes")
+    conn.execute("ALTER TABLE avaliacoes_novo RENAME TO avaliacoes")
 
 
 def notificar(db, user_id, text, link=None):

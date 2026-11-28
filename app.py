@@ -20,6 +20,17 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+MAX_FOTOS_POR_BICO = 4
+
+
+def save_photo(file_storage, prefix):
+    if not file_storage or not file_storage.filename or not allowed_file(file_storage.filename):
+        return None
+    filename = secure_filename(f"{prefix}_{file_storage.filename}")
+    file_storage.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+    return filename
+
+
 def pode_editar(bico):
     if bico["status"] != "aberto":
         return False
@@ -28,17 +39,17 @@ def pode_editar(bico):
 
 
 def parse_bico_form():
-    title = request.form["title"].strip()
-    description = request.form["description"].strip()
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
     tier = request.form.get("tier", "")
     category = request.form.get("category", "").strip()
-    location = request.form["location"].strip()
+    location = request.form.get("location", "").strip()
     needs_materials = 1 if request.form.get("needs_materials") == "on" else 0
     materials_note = request.form.get("materials_note", "").strip()
     prazo = request.form.get("prazo", "").strip() or None
 
     try:
-        price = float(request.form["price"])
+        price = float(request.form.get("price", ""))
     except ValueError:
         price = -1
 
@@ -149,9 +160,14 @@ def index():
 @app.route("/registrar", methods=["GET", "POST"])
 def registrar():
     if request.method == "POST":
-        name = request.form["name"].strip()
-        email = request.form["email"].strip().lower()
-        password = request.form["password"]
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not name or not email or not password:
+            flash("Preencha nome, email e senha.")
+            return redirect(url_for("registrar"))
+
         is_prestador = 1 if request.form.get("is_prestador") == "on" else 0
         is_contratante = 1 if request.form.get("is_contratante") == "on" else 0
 
@@ -204,8 +220,12 @@ def registrar():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        email = request.form["email"].strip().lower()
-        password = request.form["password"]
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not email or not password:
+            flash("Preencha email e senha.")
+            return redirect(url_for("login"))
 
         db = get_db()
         user = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
@@ -240,14 +260,19 @@ def inicio():
     db = get_db()
 
     em_andamento = []
+    avaliadas = set()
     if user["is_prestador"]:
         em_andamento = db.execute(
             """SELECT bicos.*, users.name AS contratante_nome
                FROM bicos JOIN users ON users.id = bicos.contratante_id
-               WHERE bicos.prestador_id = ? AND bicos.status IN ('em_andamento', 'concluido')
+               WHERE bicos.prestador_id = ? AND bicos.status IN ('em_andamento', 'concluido', 'pago')
                ORDER BY bicos.created_at DESC""",
             (user["id"],),
         ).fetchall()
+        avaliadas = {
+            row["bico_id"]
+            for row in db.execute("SELECT bico_id FROM avaliacoes WHERE autor_id = ?", (user["id"],)).fetchall()
+        }
 
     query = """SELECT bicos.*, users.name AS contratante_nome
                FROM bicos JOIN users ON users.id = bicos.contratante_id
@@ -267,7 +292,13 @@ def inicio():
     db.close()
 
     return render_template(
-        "inicio.html", bicos=bicos, tier=tier, q=q, em_andamento=em_andamento, candidatadas=candidatadas
+        "inicio.html",
+        bicos=bicos,
+        tier=tier,
+        q=q,
+        em_andamento=em_andamento,
+        candidatadas=candidatadas,
+        avaliadas=avaliadas,
     )
 
 
@@ -291,7 +322,7 @@ def publicar():
         for bico in bicos:
             candidatos = db.execute(
                 """SELECT candidaturas.*, users.name, users.is_professional,
-                          (SELECT ROUND(AVG(rating), 1) FROM avaliacoes WHERE prestador_id = users.id) AS avg_rating
+                          (SELECT ROUND(AVG(rating), 1) FROM avaliacoes WHERE alvo_id = users.id) AS avg_rating
                    FROM candidaturas JOIN users ON users.id = candidaturas.prestador_id
                    WHERE bico_id = ? ORDER BY candidaturas.created_at ASC""",
                 (bico["id"],),
@@ -300,7 +331,7 @@ def publicar():
 
         avaliadas = {
             row["bico_id"]
-            for row in db.execute("SELECT bico_id FROM avaliacoes WHERE contratante_id = ?", (user["id"],)).fetchall()
+            for row in db.execute("SELECT bico_id FROM avaliacoes WHERE autor_id = ?", (user["id"],)).fetchall()
         }
         db.close()
 
@@ -324,7 +355,7 @@ def novo_bico():
             return redirect(url_for("novo_bico"))
 
         db = get_db()
-        db.execute(
+        cur = db.execute(
             """INSERT INTO bicos (contratante_id, title, description, tier, category, location, price, needs_materials, materials_note, prazo)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
@@ -340,12 +371,20 @@ def novo_bico():
                 dados["prazo"],
             ),
         )
+        bico_id = cur.lastrowid
+
+        fotos = request.files.getlist("fotos")[:MAX_FOTOS_POR_BICO]
+        caminhos = [save_photo(f, f"bico{bico_id}") for f in fotos]
+        caminhos = [c for c in caminhos if c]
+        if caminhos:
+            db.execute("UPDATE bicos SET fotos = ? WHERE id = ?", ("|".join(caminhos), bico_id))
+
         db.commit()
         db.close()
         flash("Bico publicado!")
         return redirect(url_for("publicar"))
 
-    return render_template("novo_bico.html", categorias=CATEGORIAS, bico=None)
+    return render_template("novo_bico.html", categorias=CATEGORIAS, bico=None, max_fotos=MAX_FOTOS_POR_BICO)
 
 
 @app.route("/bicos/<int:bico_id>/editar", methods=["GET", "POST"])
@@ -366,7 +405,7 @@ def editar_bico(bico_id):
 
     if request.method == "GET":
         db.close()
-        return render_template("novo_bico.html", categorias=CATEGORIAS, bico=bico)
+        return render_template("novo_bico.html", categorias=CATEGORIAS, bico=bico, max_fotos=MAX_FOTOS_POR_BICO)
 
     dados, erro = parse_bico_form()
     if erro:
@@ -374,9 +413,14 @@ def editar_bico(bico_id):
         flash(erro)
         return redirect(url_for("editar_bico", bico_id=bico_id))
 
+    fotos_atuais = bico["fotos"].split("|") if bico["fotos"] else []
+    vagas = max(0, MAX_FOTOS_POR_BICO - len(fotos_atuais))
+    novas = [save_photo(f, f"bico{bico_id}") for f in request.files.getlist("fotos")[:vagas]]
+    fotos_atuais += [c for c in novas if c]
+
     db.execute(
         """UPDATE bicos SET title = ?, description = ?, tier = ?, category = ?, location = ?, price = ?,
-           needs_materials = ?, materials_note = ?, prazo = ? WHERE id = ?""",
+           needs_materials = ?, materials_note = ?, prazo = ?, fotos = ? WHERE id = ?""",
         (
             dados["title"],
             dados["description"],
@@ -387,6 +431,7 @@ def editar_bico(bico_id):
             dados["needs_materials"],
             dados["materials_note"],
             dados["prazo"],
+            "|".join(fotos_atuais) if fotos_atuais else None,
             bico_id,
         ),
     )
@@ -531,37 +576,48 @@ def pagar_bico(bico_id):
 
 @app.route("/bicos/<int:bico_id>/avaliar", methods=["POST"])
 @login_required
-@contratante_required
 def avaliar_bico(bico_id):
-    rating = int(request.form["rating"])
-    comment = request.form.get("comment", "").strip()
-
     db = get_db()
-    bico = db.execute(
-        "SELECT * FROM bicos WHERE id = ? AND contratante_id = ? AND status = 'pago'",
-        (bico_id, session["user_id"]),
-    ).fetchone()
+    bico = db.execute("SELECT * FROM bicos WHERE id = ? AND status = 'pago'", (bico_id,)).fetchone()
     if bico is None:
         db.close()
         abort(404)
 
+    user_id = session["user_id"]
+    if user_id == bico["contratante_id"]:
+        alvo_id = bico["prestador_id"]
+        voltar = url_for("publicar")
+    elif user_id == bico["prestador_id"]:
+        alvo_id = bico["contratante_id"]
+        voltar = url_for("inicio")
+    else:
+        db.close()
+        abort(403)
+
+    try:
+        rating = int(request.form["rating"])
+    except (KeyError, ValueError):
+        rating = 0
+    comment = request.form.get("comment", "").strip()
     if rating < 1 or rating > 5:
         db.close()
         flash("Nota inválida.")
-        return redirect(url_for("publicar"))
+        return redirect(voltar)
+
+    foto_path = save_photo(request.files.get("foto"), f"avaliacao{bico_id}_{user_id}")
 
     try:
         db.execute(
-            "INSERT INTO avaliacoes (bico_id, prestador_id, contratante_id, rating, comment) VALUES (?, ?, ?, ?, ?)",
-            (bico_id, bico["prestador_id"], session["user_id"], rating, comment),
+            "INSERT INTO avaliacoes (bico_id, autor_id, alvo_id, rating, comment, foto_path) VALUES (?, ?, ?, ?, ?, ?)",
+            (bico_id, user_id, alvo_id, rating, comment, foto_path),
         )
-        notificar(db, bico["prestador_id"], f"Você recebeu uma avaliação de {rating}★ no bico \"{bico['title']}\".")
+        notificar(db, alvo_id, f"Você recebeu uma avaliação de {rating}★ no bico \"{bico['title']}\".")
         db.commit()
         flash("Avaliação enviada!")
     except db.IntegrityError:
         flash("Você já avaliou esse bico.")
     db.close()
-    return redirect(url_for("publicar"))
+    return redirect(voltar)
 
 
 @app.route("/conversas")
@@ -660,33 +716,33 @@ def ver_perfil(user_id):
         db.close()
         abort(404)
 
-    proof = None
-    rating_info = None
-    avaliacoes = []
+    proofs = []
     bicos_feitos = []
     if pessoa["is_prestador"]:
-        if pessoa["is_professional"]:
-            proof = db.execute("SELECT * FROM professional_proofs WHERE user_id = ?", (user_id,)).fetchone()
-        rating_info = db.execute(
-            "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE prestador_id = ?",
-            (user_id,),
-        ).fetchone()
-        avaliacoes = db.execute(
-            """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
-               WHERE avaliacoes.prestador_id = ? ORDER BY avaliacoes.created_at DESC""",
-            (user_id,),
+        proofs = db.execute(
+            "SELECT * FROM professional_proofs WHERE user_id = ? ORDER BY id ASC", (user_id,)
         ).fetchall()
         bicos_feitos = db.execute(
             "SELECT * FROM bicos WHERE prestador_id = ? AND status = 'pago' ORDER BY created_at DESC",
             (user_id,),
         ).fetchall()
+
+    rating_info = db.execute(
+        "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE alvo_id = ?",
+        (user_id,),
+    ).fetchone()
+    avaliacoes = db.execute(
+        """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
+           WHERE avaliacoes.alvo_id = ? ORDER BY avaliacoes.created_at DESC""",
+        (user_id,),
+    ).fetchall()
     db.close()
 
     membro_desde = datetime.strptime(pessoa["created_at"], "%Y-%m-%d %H:%M:%S").strftime("%m/%Y")
     return render_template(
         "ver_perfil.html",
         pessoa=pessoa,
-        proof=proof,
+        proofs=proofs,
         rating_info=rating_info,
         avaliacoes=avaliacoes,
         bicos_feitos=bicos_feitos,
@@ -712,31 +768,33 @@ def notificacoes():
 def perfil():
     db = get_db()
     user = db.execute("SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
-    proof = None
+    proofs = []
     bicos_feitos = []
-    avaliacoes = []
-    rating_info = None
     if user["is_prestador"]:
-        if user["is_professional"]:
-            proof = db.execute("SELECT * FROM professional_proofs WHERE user_id = ?", (user["id"],)).fetchone()
+        proofs = db.execute(
+            "SELECT * FROM professional_proofs WHERE user_id = ? ORDER BY id ASC", (user["id"],)
+        ).fetchall()
         bicos_feitos = db.execute(
             "SELECT * FROM bicos WHERE prestador_id = ? ORDER BY created_at DESC", (user["id"],)
         ).fetchall()
-        rating_info = db.execute(
-            "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE prestador_id = ?",
-            (user["id"],),
-        ).fetchone()
-        avaliacoes = db.execute(
-            """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
-               WHERE avaliacoes.prestador_id = ? ORDER BY avaliacoes.created_at DESC""",
-            (user["id"],),
-        ).fetchall()
+    categorias_restantes = [c for c in CATEGORIAS["profissional"] if c not in {p["category"] for p in proofs}]
+
+    rating_info = db.execute(
+        "SELECT ROUND(AVG(rating), 1) AS media, COUNT(*) AS total FROM avaliacoes WHERE alvo_id = ?",
+        (user["id"],),
+    ).fetchone()
+    avaliacoes = db.execute(
+        """SELECT avaliacoes.*, bicos.title FROM avaliacoes JOIN bicos ON bicos.id = avaliacoes.bico_id
+           WHERE avaliacoes.alvo_id = ? ORDER BY avaliacoes.created_at DESC""",
+        (user["id"],),
+    ).fetchall()
     db.close()
     membro_desde = datetime.strptime(user["created_at"], "%Y-%m-%d %H:%M:%S").strftime("%m/%Y")
     return render_template(
         "perfil.html",
         user=user,
-        proof=proof,
+        proofs=proofs,
+        categorias_restantes=categorias_restantes,
         bicos_feitos=bicos_feitos,
         rating_info=rating_info,
         avaliacoes=avaliacoes,
@@ -749,8 +807,8 @@ def perfil():
 @login_required
 def editar_perfil():
     if request.method == "POST":
-        name = request.form["name"].strip()
-        email = request.form["email"].strip().lower()
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
         nova_senha = request.form.get("nova_senha", "").strip()
         bio = request.form.get("bio", "").strip()
 
@@ -848,21 +906,16 @@ def desativar_papel():
 def tornar_profissional():
     category = request.form.get("proof_category", "").strip()
     description = request.form.get("proof_description", "").strip()
-    photo_path = None
-
-    photo = request.files.get("proof_photo")
-    if photo and photo.filename and allowed_file(photo.filename):
-        filename = secure_filename(f"user{session['user_id']}_{photo.filename}")
-        photo.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
-        photo_path = filename
+    photo_path = save_photo(request.files.get("proof_photo"), f"user{session['user_id']}")
 
     db = get_db()
     existing = db.execute(
-        "SELECT id FROM professional_proofs WHERE user_id = ?", (session["user_id"],)
+        "SELECT id FROM professional_proofs WHERE user_id = ? AND category = ?",
+        (session["user_id"], category),
     ).fetchone()
     if existing is not None:
         db.close()
-        flash("Você já enviou uma comprovação profissional.")
+        flash(f"Você já tem uma comprovação enviada para {category}.")
         return redirect(url_for("perfil"))
 
     db.execute("UPDATE users SET is_professional = 1 WHERE id = ?", (session["user_id"],))

@@ -14,14 +14,12 @@
         {{ pessoa['name'] }}
         {% if pessoa['is_professional'] %}{{ icon('check-circle', 'w-4 h-4 text-teal') }}{% endif %}
       </p>
-      {% if pessoa['is_prestador'] %}
-        {% if rating_info and rating_info['total'] %}
-          <p class="flex items-center gap-1 text-sm text-gold mt-0.5">
-            {{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }} avaliações)</span>
-          </p>
-        {% else %}
-          <p class="text-sm text-inksoft mt-0.5">Ainda sem avaliações</p>
-        {% endif %}
+      {% if rating_info and rating_info['total'] %}
+        <p class="flex items-center gap-1 text-sm text-gold mt-0.5">
+          {{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }} avaliações)</span>
+        </p>
+      {% else %}
+        <p class="text-sm text-inksoft mt-0.5">Ainda sem avaliações</p>
       {% endif %}
       <p class="text-xs text-inksoft mt-0.5">No DuBico desde {{ membro_desde }}</p>
     </div>
@@ -31,7 +29,7 @@
   {% endif %}
 </div>
 
-{% if proof %}
+{% for proof in proofs %}
   <div class="ticket p-5 mt-3">
     <p class="font-display font-semibold text-sm mb-2">Comprovação profissional</p>
     <p class="text-sm"><span class="font-medium">{{ proof['category'] }}</span></p>
@@ -40,7 +38,7 @@
       <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
     {% endif %}
   </div>
-{% endif %}
+{% endfor %}
 
 {% if pessoa['is_prestador'] and bicos_feitos %}
   <div class="mt-4">
@@ -67,6 +65,9 @@
             <p class="flex items-center gap-1 text-sm font-medium text-gold">{{ icon('star', 'w-3.5 h-3.5') }}{{ a['rating'] }}</p>
           </div>
           {% if a['comment'] %}<p class="text-sm text-body mt-1">{{ a['comment'] }}</p>{% endif %}
+          {% if a['foto_path'] %}
+            <img src="{{ url_for('static', filename='uploads/' + a['foto_path']) }}" class="mt-2 rounded-lg max-h-40" />
+          {% endif %}
         </div>
       {% endfor %}
     </div>

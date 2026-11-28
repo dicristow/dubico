@@ -14,7 +14,7 @@
   <div class="min-w-0">
     <p class="font-medium truncate">{{ user['name'] }}</p>
     <p class="text-sm text-inksoft truncate">{{ user['email'] }}</p>
-    {% if user['is_prestador'] and rating_info and rating_info['total'] %}
+    {% if rating_info and rating_info['total'] %}
       <p class="flex items-center gap-1 text-sm text-gold mt-0.5">{{ icon('star', 'w-3.5 h-3.5') }}{{ rating_info['media'] }} <span class="text-inksoft">({{ rating_info['total'] }})</span></p>
     {% endif %}
     <p class="text-xs text-inksoft mt-0.5">No DuBico desde {{ membro_desde }}</p>
@@ -70,22 +70,24 @@
 </div>
 
 {% if user['is_prestador'] %}
-  {% if proof %}
+  {% for proof in proofs %}
     <div class="ticket p-4 mt-4">
       <h2 class="font-display font-semibold text-sm mb-2">Comprovação profissional</h2>
       <p class="text-sm font-medium">{{ proof['category'] }}</p>
-      <p class="text-sm text-body mt-1">{{ proof['description'] }}</p>
+      {% if proof['description'] %}<p class="text-sm text-body mt-1">{{ proof['description'] }}</p>{% endif %}
       {% if proof['photo_path'] %}
         <img src="{{ url_for('static', filename='uploads/' + proof['photo_path']) }}" class="mt-2 rounded-lg max-h-48" />
       {% endif %}
     </div>
-  {% else %}
+  {% endfor %}
+
+  {% if categorias_restantes %}
     <div class="ticket p-4 mt-4">
-      <h2 class="font-display font-semibold text-sm mb-1">Virar profissional qualificado</h2>
-      <p class="text-xs text-inksoft mb-3">Anexe uma prova (categoria, experiência e foto) pra aparecer como profissional nas categorias que exigem qualificação.</p>
+      <h2 class="font-display font-semibold text-sm mb-1">{{ 'Adicionar outra categoria profissional' if proofs else 'Virar profissional qualificado' }}</h2>
+      <p class="text-xs text-inksoft mb-3">Anexe uma prova (categoria, experiência e foto) pra aparecer como profissional nessa categoria. Dá pra cadastrar mais de uma (ex: eletricista e marceneiro).</p>
       <form method="post" action="{{ url_for('tornar_profissional') }}" enctype="multipart/form-data" class="space-y-2">
         <select name="proof_category" class="w-full bg-paper border border-line rounded-lg px-3 py-2 text-sm">
-          {% for cat in categorias['profissional'] %}
+          {% for cat in categorias_restantes %}
             <option value="{{ cat }}">{{ cat }}</option>
           {% endfor %}
         </select>
@@ -110,23 +112,26 @@
       {% endfor %}
     </div>
   </div>
+{% endif %}
 
-  {% if avaliacoes %}
-    <div class="mt-4">
-      <h2 class="font-display font-semibold text-sm mb-2">Avaliações recebidas</h2>
-      <div class="space-y-2">
-        {% for a in avaliacoes %}
-          <div class="ticket p-3">
-            <div class="flex items-center justify-between">
-              <p class="text-xs text-inksoft">{{ a['title'] }}</p>
-              <p class="flex items-center gap-1 text-sm font-medium text-gold">{{ icon('star', 'w-3.5 h-3.5') }}{{ a['rating'] }}</p>
-            </div>
-            {% if a['comment'] %}<p class="text-sm text-body mt-1">{{ a['comment'] }}</p>{% endif %}
+{% if avaliacoes %}
+  <div class="mt-4">
+    <h2 class="font-display font-semibold text-sm mb-2">Avaliações recebidas</h2>
+    <div class="space-y-2">
+      {% for a in avaliacoes %}
+        <div class="ticket p-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-inksoft">{{ a['title'] }}</p>
+            <p class="flex items-center gap-1 text-sm font-medium text-gold">{{ icon('star', 'w-3.5 h-3.5') }}{{ a['rating'] }}</p>
           </div>
-        {% endfor %}
-      </div>
+          {% if a['comment'] %}<p class="text-sm text-body mt-1">{{ a['comment'] }}</p>{% endif %}
+          {% if a['foto_path'] %}
+            <img src="{{ url_for('static', filename='uploads/' + a['foto_path']) }}" class="mt-2 rounded-lg max-h-40" />
+          {% endif %}
+        </div>
+      {% endfor %}
     </div>
-  {% endif %}
+  </div>
 {% endif %}
 
 <a href="{{ url_for('logout') }}" class="flex items-center justify-center gap-2 text-center mt-6 bg-surface border border-line text-sm font-medium rounded-full py-3">
