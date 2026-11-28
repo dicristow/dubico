@@ -838,15 +838,24 @@ def editar_perfil():
             flash("Esse email já está em uso por outra conta.")
             return redirect(url_for("editar_perfil"))
 
+        db.execute(
+            "UPDATE users SET name = ?, email = ?, bio = ? WHERE id = ?", (name, email, bio, session["user_id"])
+        )
         if nova_senha:
             db.execute(
-                "UPDATE users SET name = ?, email = ?, password_hash = ?, bio = ? WHERE id = ?",
-                (name, email, generate_password_hash(nova_senha), bio, session["user_id"]),
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (generate_password_hash(nova_senha), session["user_id"]),
             )
-        else:
-            db.execute(
-                "UPDATE users SET name = ?, email = ?, bio = ? WHERE id = ?", (name, email, bio, session["user_id"])
-            )
+        avatar_path = save_photo(request.files.get("avatar"), f"avatar{session['user_id']}")
+        if avatar_path:
+            antigo = db.execute(
+                "SELECT avatar_path FROM users WHERE id = ?", (session["user_id"],)
+            ).fetchone()["avatar_path"]
+            db.execute("UPDATE users SET avatar_path = ? WHERE id = ?", (avatar_path, session["user_id"]))
+            if antigo:
+                caminho_antigo = os.path.join(app.config["UPLOAD_FOLDER"], antigo)
+                if os.path.exists(caminho_antigo):
+                    os.remove(caminho_antigo)
         db.commit()
         db.close()
 
@@ -976,6 +985,8 @@ def admin_excluir_usuario(user_id):
         abort(404)
 
     arquivos = []
+    if alvo["avatar_path"]:
+        arquivos.append(alvo["avatar_path"])
     for row in db.execute("SELECT fotos FROM bicos WHERE contratante_id = ? AND fotos IS NOT NULL", (user_id,)):
         arquivos += row["fotos"].split("|")
     for row in db.execute(

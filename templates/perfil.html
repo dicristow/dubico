@@ -8,9 +8,13 @@
 </div>
 
 <div class="ticket p-4 flex items-center gap-3">
-  <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg shrink-0">
-    {{ user['name'][0] | upper }}
-  </div>
+  {% if user['avatar_path'] %}
+    <img src="{{ url_for('static', filename='uploads/' + user['avatar_path']) }}" onclick="abrirFoto(this.src)" class="w-12 h-12 rounded-full object-cover border border-line shrink-0 cursor-pointer" />
+  {% else %}
+    <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg shrink-0">
+      {{ user['name'][0] | upper }}
+    </div>
+  {% endif %}
   <div class="min-w-0">
     <p class="font-medium truncate">{{ user['name'] }}</p>
     <p class="text-sm text-inksoft truncate">{{ user['email'] }}</p>

@@ -29,6 +29,7 @@ def init_db():
             is_contratante INTEGER NOT NULL DEFAULT 0,
             is_professional INTEGER NOT NULL DEFAULT 0,
             bio TEXT,
+            avatar_path TEXT,
             created_at TEXT NOT NULL DEFAULT (datetime('now')),
             CHECK (is_prestador = 1 OR is_contratante = 1)
         );
@@ -100,6 +101,7 @@ def init_db():
         """
     )
     _add_column_if_missing(conn, "users", "bio", "TEXT")
+    _add_column_if_missing(conn, "users", "avatar_path", "TEXT")
     _add_column_if_missing(conn, "bicos", "prazo", "TEXT")
     _add_column_if_missing(conn, "bicos", "fotos", "TEXT")
     _migrate_avaliacoes(conn)

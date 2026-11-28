@@ -6,9 +6,13 @@
 
 <div class="ticket p-5">
   <div class="flex items-center gap-3">
-    <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg shrink-0">
-      {{ pessoa['name'][0] | upper }}
-    </div>
+    {% if pessoa['avatar_path'] %}
+      <img src="{{ url_for('static', filename='uploads/' + pessoa['avatar_path']) }}" onclick="abrirFoto(this.src)" class="w-12 h-12 rounded-full object-cover border border-line shrink-0 cursor-pointer" />
+    {% else %}
+      <div class="w-12 h-12 rounded-full bg-paper border border-line flex items-center justify-center font-display font-semibold text-lg shrink-0">
+        {{ pessoa['name'][0] | upper }}
+      </div>
+    {% endif %}
     <div>
       <p class="font-medium flex items-center gap-1.5">
         {{ pessoa['name'] }}
