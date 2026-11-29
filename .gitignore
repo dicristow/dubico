@@ -6,3 +6,4 @@ static/uploads/*
 !static/uploads/.gitkeep
 server.log
 bin/
+.claude/
