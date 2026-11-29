@@ -1,69 +1,99 @@
-# DuBico
+DuBico
 
-App mobile-first para achar e publicar bicos (trabalhos temporários), com duas camadas:
-- **Bicos**: limpeza, jardinagem, pintura, mudança, etc.
-- **Profissionais**: eletricista, encanador, etc. — exige comprovação (foto/recomendação).
 
-Uma mesma conta pode ser **contratante** (publica bicos) e **prestador** (faz bicos) ao mesmo tempo — dá pra ativar os dois papéis no cadastro ou depois, pelo Perfil.
 
-## Como rodar
+site mobile pra achar e postar bico (trampo temporario). tem 2 tipos:
 
-```bash
-cd "claudinho"
-source venv/bin/activate
-python3 app.py
-```
+- bico normal: limpeza, cortar grama, pintar parede, ajudar em mudanca, essas coisas
 
-Abra http://localhost:5001 no navegador (ou no celular, se estiver na mesma rede, trocando `localhost` pelo IP do computador).
+- profissional: eletricista, encanador, etc (ai tem q mandar foto ou algo comprovando q sabe fazer)
 
-Se a pasta `venv` não existir ainda na máquina de outra pessoa do grupo:
 
-```bash
+
+a msm conta da pra contratar e trampar ao msm tempo, so marcar la no cadastro ou mudar no perfil depois
+
+
+
+--- como rodar ---
+
+
+abrir leonardoWegner.pythonanywhere.com
+
+
+se alguem do grupo baixar e n tiver a pasta venv ainda, roda isso antes:
+
 python3 -m venv venv
+
 source venv/bin/activate
+
 pip install -r requirements.txt
-```
 
-## Estrutura
 
-- `app.py` — rotas e lógica (Flask)
-- `database.py` — schema do banco (SQLite) e categorias
-- `templates/` — páginas HTML (Jinja2 + Tailwind via CDN); `_icons.html` tem os ícones reutilizáveis (macro `icon(nome, classe)`)
-- `static/uploads/` — fotos de comprovação profissional
-- `dobico.db` — banco de dados (criado automaticamente no primeiro `python3 app.py`, não precisa versionar)
 
-## Navegação (4 abas, igual pra todo mundo)
+--- arquivos do projeto ---
 
-1. **Início** — busca + abas "Bicos" / "Profissionais" + seus trabalhos em andamento (se for prestador) + feed de sugestões
-2. **Publicar** — suas publicações como contratante (candidatos, aceitar, concluir, pagar, avaliar) + botão para criar um novo bico
-3. **Chat** — lista de conversas, uma por candidatura (já disponível antes do aceite, não só depois)
-4. **Perfil** — dados da conta, ativar papel de prestador/contratante, virar profissional, editar informações, sair
 
-## Fluxo implementado
 
-1. Cadastro marcando **contratante**, **prestador**, ou os dois; prestador pode marcar que é profissional e anexar prova (categoria + descrição + foto). Quem só ativou um papel pode ativar o outro depois, pelo Perfil
-2. Contratante publica um bico: título, descrição, categoria (informal/profissional), local, preço, e se precisa que o prestador leve material próprio
-3. Prestador busca/filtra na aba Início e se candidata
-4. Contratante vê os candidatos de cada bico (com nota média, selo de profissional) na aba Publicar; antes de aceitar, pode **ver o perfil público** do candidato (avaliações, comprovação profissional) e **conversar** com ele pelo chat
-5. Contratante aceita um candidato e os dois continuam combinando os detalhes pelo chat
-6. Contratante marca o bico como concluído
-7. Contratante "paga" (pagamento simulado — sem gateway real)
-8. Contratante avalia o prestador (1-5 estrelas + comentário)
-9. **Notificações** avisam cada usuário nos momentos-chave: nova candidatura, aceite/rejeição, nova mensagem, pagamento recebido, avaliação recebida
-10. Local de cada bico tem um link "ver no mapa" que abre o Google Maps com o endereço
+- app.py -> as rotas e o codigo principal em flask
 
-## Fora do escopo (ideias para evoluir depois da entrega)
+- database.py -> tabelas do sqlite e as categorias
 
-- Chat em tempo real (hoje é por reload de página, sem WebSocket)
-- Geolocalização real com coordenadas/mapa embutido (hoje é um link pro Google Maps)
-- Verificação de fato do certificado profissional (hoje é só upload de foto/texto, sem validação humana)
-- Notificações push de verdade (hoje é só dentro do app)
+- templates/ -> os html (jinja + tailwind direto do link), o _icons.html eh onde ta os icones
 
-## Sugestão de divisão de tarefas no grupo
+- static/uploads/ -> pasta onde cai as foto de comprovacao dos profissional
 
-- **Pessoa A — Banco e backend de bicos**: ajustar `database.py`/rotas de publicar, listar e filtrar bicos
-- **Pessoa B — Backend de usuários**: cadastro, login, perfil, papéis duplos, comprovação profissional
-- **Pessoa C — Frontend/visual**: ajustar `templates/`, cores, responsividade, ícones
-- **Pessoa D — Fluxo de candidatura/pagamento + apresentação**: aceitar candidato, concluir, pagar simulado, e preparar o roteiro de demo
+- dobico.db -> arquivo do banco (ele cria sozinho qnd roda o app.py pela primeira vez, n sobe isso pro git)
 
-Todo mundo trabalha no mesmo `app.py`/`templates`, então recomendo usar Git com branches por pessoa e dar merge ao final de cada etapa, para não sobrescrever o trabalho um do outro.
+
+
+--- telas (as 4 aba de baixo) ---
+
+
+
+1. inicio - barra de pesquisa, aba de bicos e profissionais, os trampo q vc ta fazendo e o feed
+
+2. publicar - os bico q vc criou (da pra ver quem candidatou, aceitar, finalizar, pagar, avaliar) e botao de criar bico novo
+
+3. chat - conversa com o pessoal (ja abre antes msm de aceitar o cara no trampo)
+
+4. perfil - suas info, mudar se quer trabalhar ou contratar, virar profissional, sair da conta
+
+
+
+--- oq ja ta funcionando ---
+
+
+
+- cadastro escolhendo se vai contratar, trabalhar ou os 2. se for profissional tem q mandar categoria, descricao e foto. da pra mudar isso no perfil dps tbm
+
+- postar bico colocando titulo, descricao, categoria, endereco, valor e se precisa levar ferramenta
+
+- pesquisar e filtrar bico no inicio e se candidatar
+
+- ver quem se candidatou nos seus bico (mostra nota e se eh profissional), abrir o perfil do cara pra ver avaliacao/foto e chamar no chat antes de fechar
+
+- aceitar o candidato e combinar pelo chat
+
+- marcar como concluido qnd terminar
+
+- pagar (eh so simulacao, n tem pix nem cartao de vdd)
+
+- dar nota de 1 a 5 estrelas e comentar sobre o prestador
+
+- notificacao qnd alguem candidata, aceita, manda msg, paga ou avalia
+
+- botao de ver no mapa q joga o endereco direto pro google maps
+
+
+
+--- divisao do grupo ---
+
+
+
+- Leonardo: banco de dados (database.py) e parte de criar, listar e filtrar os bicos
+
+- Pedro: login, cadastro, perfil, negocio de duas funcoes na msm conta e upload da comprovacao
+
+- Matheus: mexer nos html (templates/), cor, deixar bonito no celular, icones
+
+- Christopher: parte de aceitar candidato, finalizar trampo, pagamento fake e montar a apresentacao
